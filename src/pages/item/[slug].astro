@@ -17,7 +17,12 @@ import {
   formatPercent,
   formatUnitPrice,
   getAllProductsWithMetrics,
+  getCalcPresets,
+  getCategoryDisplayMode,
   getPeerSubGroup,
+  getPriceTierVerdict,
+  getRecommendedAlternatives,
+  getValueGapTags,
   sanitizeJsonLd,
   type ProductWithMetrics,
 } from '../../lib/pricing';
@@ -29,18 +34,32 @@ interface Props {
 
 const { product, allProducts } = Astro.props;
 
+const displayMode = getCategoryDisplayMode(product);
+const tierVerdict = getPriceTierVerdict(product.unitPrice, product.god_tier_unit_price);
+const valueGapTags = displayMode === 'value_gap' ? getValueGapTags(product) : [];
+const calcPresets = getCalcPresets(product);
+const recommendedAlternatives = getRecommendedAlternatives(product, allProducts, 2);
+
 const unitPriceFormatted = formatUnitPrice(product.unitPrice);
 const regularUnitPriceFormatted = formatUnitPrice(product.regularUnitPrice);
 const godTierFormatted = formatUnitPrice(product.god_tier_unit_price);
 const savingsPercentFormatted = formatPercent(product.savingsPercent);
 const savingsAmountFormatted = formatCurrency(product.savingsAmount);
 
-const seoTitle = `${product.brand} ${product.name} 一${product.unit_name}多少錢？單價與好價線實算`;
-const seoDescription = `${product.brand} ${product.name}（共 ${formatCurrency(product.total_units)} ${product.unit_name}）目前酷澎賣場價 NT$${formatCurrency(product.coupang_price)}，除下來每${product.unit_name}約 NT$${unitPriceFormatted}，比一般通路約省 ${savingsPercentFormatted}%。${
-  product.isGodTier
-    ? '已踩進囤貨好價線，想補貨可直接對比下單。'
-    : '常見好價基準約 NT$' + godTierFormatted + '/' + product.unit_name + '，頁內附別網比價計算機與同類單價比較表。'
-}`;
+const seoTitle =
+  displayMode === 'value_gap'
+    ? `${product.brand} ${product.name} 值得買嗎？酷澎現省 ${savingsPercentFormatted}% 價差實算`
+    : displayMode === 'supplement'
+      ? `${product.brand} ${product.name} 每${product.unit_name}成本試算｜日常補充與好價基準`
+      : `${product.brand} ${product.name} 一${product.unit_name}多少錢？單價與好價線實算`;
+const seoDescription =
+  displayMode === 'value_gap'
+    ? `${product.brand} ${product.name} 目前酷澎入手價 NT$${formatCurrency(product.coupang_price)}，對比一般／代購通路參考價 NT$${formatCurrency(product.regular_price)} 現省約 ${savingsPercentFormatted}%（少花 NT$${savingsAmountFormatted}），頁內附通路價差試算與同類清單。`
+    : `${product.brand} ${product.name}（共 ${formatCurrency(product.total_units)} ${product.unit_name}）目前酷澎賣場價 NT$${formatCurrency(product.coupang_price)}，除下來每${product.unit_name}約 NT$${unitPriceFormatted}，比一般通路約省 ${savingsPercentFormatted}%。${
+        product.isGodTier
+          ? '已踩進囤貨好價線，想補貨可直接對比下單。'
+          : '常見好價基準約 NT$' + godTierFormatted + '/' + product.unit_name + '，頁內附別網比價計算機與同類單價比較表。'
+      }`;
 
 const categoryPeers = allProducts
   .filter(
@@ -49,7 +68,11 @@ const categoryPeers = allProducts
       item.unit_name === product.unit_name &&
       getPeerSubGroup(item) === getPeerSubGroup(product),
   )
-  .sort((a, b) => a.unitPrice - b.unitPrice);
+  .sort((a, b) =>
+    displayMode === 'value_gap'
+      ? b.savingsPercent - a.savingsPercent || a.coupang_price - b.coupang_price
+      : a.unitPrice - b.unitPrice,
+  );
 
 const faqs = buildProductFaqs(product);
 
@@ -75,6 +98,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
   canonicalPath={`/item/${product.slug}`}
   ogType="article"
   ogImage={product.image_url}
+  hasStickyCta={true}
 >
   <script slot="head" type="application/ld+json" set:html={safeFaqJsonLd} />
 
@@ -97,10 +121,10 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
             <span class="badge badge-promo">{product.promo_tag}</span>
           )}
           {product.isGodTier ? (
-            <span class="badge badge-god">達神價門檻</span>
+            <span class="badge badge-tier-god">✓ 達神價門檻 · 🟢 閉眼囤貨</span>
           ) : (
-            <span class="badge badge-neutral">
-              距神價門檻差 +{formatUnitPrice(product.godTierDiff)}/{product.unit_name}
+            <span class={`badge ${tierVerdict.badgeClass} tabular-nums`}>
+              {tierVerdict.icon} {tierVerdict.shortLabel}（基準 ≤ NT${godTierFormatted}/{product.unit_name}）
             </span>
           )}
         </div>
@@ -109,39 +133,93 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
       </div>
 
       <div class="verdict-body">
-        <div class="verdict-metrics">
-          <div class={`metric-box ${product.isGodTier ? 'is-god' : 'is-highlight'}`}>
-            <div class="metric-title">酷澎目前折算單價</div>
-            <div class="metric-figure tabular-nums">
-              NT$ {unitPriceFormatted}
-              <span class="unit-price-unit">/{product.unit_name}</span>
-            </div>
-            <div class="metric-sub tabular-nums">
-              神價門檻 ≤ NT$ {godTierFormatted}/{product.unit_name}
-            </div>
-          </div>
+        {displayMode === 'value_gap' ? (
+          <>
+            <div class="verdict-metrics">
+              <div class={`metric-box ${product.isGodTier ? 'is-god' : 'is-highlight'}`}>
+                <div class="metric-title">酷澎實算賣場價</div>
+                <div class="metric-figure tabular-nums">
+                  NT$ {formatCurrency(product.coupang_price)}
+                </div>
+                <div class="metric-sub tabular-nums">
+                  {product.unit_name === '台'
+                    ? '免破千實用入手價'
+                    : `規格：${product.pack_count > 1 ? `${product.pack_count}組×${product.units_per_pack}${product.unit_name}` : `${formatCurrency(product.total_units)} ${product.unit_name}`}`}
+                </div>
+              </div>
 
-          <div class="metric-box">
-            <div class="metric-title">一般通路市價單價</div>
-            <div class="metric-figure tabular-nums">
-              NT$ {regularUnitPriceFormatted}
-              <span class="unit-price-unit">/{product.unit_name}</span>
-            </div>
-            <div class="metric-sub tabular-nums">
-              市價參考 NT$ {formatCurrency(product.regular_price)} / 箱
-            </div>
-          </div>
+              <div class="metric-box">
+                <div class="metric-title">一般／代購通路參考價</div>
+                <div class="metric-figure tabular-nums">
+                  NT$ {formatCurrency(product.regular_price)}
+                </div>
+                <div class="metric-sub tabular-nums">
+                  較市價便宜 NT$ {savingsAmountFormatted}
+                </div>
+              </div>
 
-          <div class="metric-box">
-            <div class="metric-title">箱購現省幅度</div>
-            <div class="metric-figure tabular-nums" style="color: var(--save-text);">
-              省 {savingsPercentFormatted}%
+              <div class="metric-box">
+                <div class="metric-title">通路價差實省幅度</div>
+                <div class="metric-figure tabular-nums" style="color: var(--save-text);">
+                  省 {savingsPercentFormatted}%
+                </div>
+                <div class="metric-sub tabular-nums">
+                  直接少花 NT$ {savingsAmountFormatted}
+                </div>
+              </div>
             </div>
-            <div class="metric-sub tabular-nums">
-              整箱少花 NT$ {savingsAmountFormatted}
+
+            {valueGapTags.length > 0 && (
+              <div class="core-pain-tags" aria-label="核心選品亮點">
+                {valueGapTags.map((tag) => (
+                  <span class="core-pain-pill">✓ {tag}</span>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <div class="verdict-metrics">
+            <div class={`metric-box ${product.isGodTier ? 'is-god' : 'is-highlight'}`}>
+              <div class="metric-title">
+                {displayMode === 'supplement'
+                  ? `酷澎每${product.unit_name}／每份成本`
+                  : '酷澎目前折算單價'}
+              </div>
+              <div class="metric-figure tabular-nums">
+                NT$ {unitPriceFormatted}
+                <span class="unit-price-unit">/{product.unit_name}</span>
+              </div>
+              <div class="metric-sub tabular-nums">
+                {displayMode === 'supplement'
+                  ? `日常 1${product.unit_name} 約 NT$${unitPriceFormatted} · 好價 ≤ NT$${godTierFormatted}`
+                  : `神價門檻 ≤ NT$ ${godTierFormatted}/${product.unit_name}`}
+              </div>
+            </div>
+
+            <div class="metric-box">
+              <div class="metric-title">
+                {displayMode === 'supplement' ? '一般通路單份市價' : '一般通路市價單價'}
+              </div>
+              <div class="metric-figure tabular-nums">
+                NT$ {regularUnitPriceFormatted}
+                <span class="unit-price-unit">/{product.unit_name}</span>
+              </div>
+              <div class="metric-sub tabular-nums">
+                市價參考 NT$ {formatCurrency(product.regular_price)}
+              </div>
+            </div>
+
+            <div class="metric-box">
+              <div class="metric-title">目前總價實省幅度</div>
+              <div class="metric-figure tabular-nums" style="color: var(--save-text);">
+                省 {savingsPercentFormatted}%
+              </div>
+              <div class="metric-sub tabular-nums">
+                整組少花 NT$ {savingsAmountFormatted}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <ul class="feature-list" aria-label="商品規格亮點">
           {product.features.map((feat) => (
@@ -244,6 +322,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
     class="section-card"
     aria-labelledby="calc-heading"
     data-track-view-item
+    data-display-mode={displayMode}
     data-item-slug={product.slug}
     data-item-name={`${product.brand} ${product.name}`}
     data-item-category={product.category}
@@ -255,16 +334,24 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
     data-unit-name={product.unit_name}
   >
     <h2 id="calc-heading" class="section-heading">
-      別網比價計算機（比全聯／momo／蝦皮便宜嗎？）
+      {displayMode === 'value_gap'
+        ? '通路價差試算機（比專櫃／代購／蝦皮便宜多少？）'
+        : '別網比價計算機（比全聯／momo／蝦皮便宜嗎？）'}
     </h2>
     <p class="section-desc">
-      在賣場或其他電商看到不同包數？把價格跟總{product.unit_name}數填進去，直接幫你除好單價比貴還便宜。
+      {displayMode === 'value_gap'
+        ? '只看售價數字不用除單位！輸入你在其他賣場或代購看到的價格，立刻算出酷澎到底便宜多少。'
+        : `在賣場或其他電商看到不同包數？點一下常見規格再輸入總價，秒算單${product.unit_name}價與囤貨等級。`}
     </p>
 
     <div class="calc-grid">
       <div class="calc-inputs">
         <div class="field-group">
-          <label for="other-price-input">其他通路看到的價格（NT$）</label>
+          <label for="other-price-input">
+            {displayMode === 'value_gap'
+              ? '其他賣場或代購看到的價格（NT$）'
+              : '其他通路看到的價格（NT$）'}
+          </label>
           <input
             type="number"
             id="other-price-input"
@@ -275,60 +362,158 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
           />
         </div>
 
-        <div class="field-group">
-          <label for="other-units-input">
-            該商品總數（{product.unit_name}）
-          </label>
-          <input
-            type="number"
-            id="other-units-input"
-            min="1"
-            step="1"
-            inputmode="numeric"
-            value={product.total_units}
-          />
-        </div>
+        {displayMode === 'value_gap' ? (
+          <input type="hidden" id="other-units-input" value="1" />
+        ) : (
+          <>
+            {calcPresets.length > 0 && (
+              <div class="calc-presets-wrap" role="group" aria-label="常見規格一鍵帶入">
+                <span class="calc-presets-label">常見規格一鍵帶入（免手動乘法）：</span>
+                <div class="calc-presets-row">
+                  {calcPresets.map((preset, idx) => (
+                    <button
+                      type="button"
+                      class="preset-btn tabular-nums"
+                      data-preset-packs={preset.packs}
+                      data-preset-per-pack={preset.perPack}
+                      data-preset-total={preset.total}
+                      aria-pressed={idx === 0 ? 'true' : 'false'}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-        <div class="calc-helper-row">
-          <div>不知道總數？填入「組數 × 每組{product.unit_name}數」自動幫您乘好：</div>
-          <div class="calc-helper-inputs">
-            <input
-              type="number"
-              id="helper-packs"
-              min="1"
-              step="1"
-              inputmode="numeric"
-              placeholder="組數"
-              aria-label="其他通路商品組數"
-            />
-            <span>×</span>
-            <input
-              type="number"
-              id="helper-per-pack"
-              min="1"
-              step="1"
-              inputmode="numeric"
-              placeholder={`每組${product.unit_name}`}
-              aria-label={`每組${product.unit_name}數`}
-            />
-            <span id="helper-preview" class="tabular-nums"></span>
-          </div>
-        </div>
+            <div class="field-group">
+              <label for="other-units-input">
+                該商品總數（{product.unit_name}）
+              </label>
+              <input
+                type="number"
+                id="other-units-input"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                value={product.total_units}
+              />
+            </div>
+
+            <div class="calc-helper-row">
+              <div>自訂其他包裝？填入「組數 × 每組{product.unit_name}數」自動幫您乘好：</div>
+              <div class="calc-helper-inputs">
+                <input
+                  type="number"
+                  id="helper-packs"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  placeholder="組數"
+                  aria-label="其他通路商品組數"
+                />
+                <span>×</span>
+                <input
+                  type="number"
+                  id="helper-per-pack"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  placeholder={`每組${product.unit_name}`}
+                  aria-label={`每組${product.unit_name}數`}
+                />
+                <span id="helper-preview" class="tabular-nums"></span>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       <div id="calc-result-box" class="calc-result is-more-expensive" aria-live="polite">
-        <div class="calc-result-label">他網折算每{product.unit_name}單價</div>
-        <div id="calc-other-unit" class="calc-result-unit tabular-nums">
-          NT$ {regularUnitPriceFormatted} /{product.unit_name}
+        <div class="calc-result-label">
+          {displayMode === 'value_gap'
+            ? '與目前酷澎現價（NT$ ' + formatCurrency(product.coupang_price) + '）對比'
+            : `他網折算每${product.unit_name}單價`}
         </div>
+        <div id="calc-other-unit" class="calc-result-unit tabular-nums">
+          {displayMode === 'value_gap'
+            ? `現省 NT$ ${savingsAmountFormatted}（-${savingsPercentFormatted}%）`
+            : `NT$ ${regularUnitPriceFormatted} /${product.unit_name}`}
+        </div>
+        <div id="calc-tier-verdict" class="calc-tier-pill"></div>
         <p id="calc-verdict" class="calc-verdict-text tabular-nums">
-          比酷澎貴 NT$ {formatUnitPrice(product.regularUnitPrice - product.unitPrice)} / {product.unit_name}
+          {displayMode === 'value_gap'
+            ? `酷澎比他網現省 NT$ ${savingsAmountFormatted}`
+            : `比酷澎貴 NT$ ${formatUnitPrice(product.regularUnitPrice - product.unitPrice)} / ${product.unit_name}`}
         </p>
         <p id="calc-box-diff" class="calc-sub-note tabular-nums">
-          若換算為本箱同等規格（{formatCurrency(product.total_units)} {product.unit_name}），在酷澎買可省約 NT$ {savingsAmountFormatted}。
+          {displayMode === 'value_gap'
+            ? `目前酷澎價 NT$ ${formatCurrency(product.coupang_price)} vs 輸入通路價 NT$ ${formatCurrency(product.regular_price)}`
+            : `若換算為本頁同等規格（${formatCurrency(product.total_units)} ${product.unit_name}），在酷澎買可省約 NT$ ${savingsAmountFormatted}。`}
         </p>
         <div id="calc-god-status"></div>
       </div>
+    </div>
+
+    <!-- 算完無縫導購 CTA -->
+    <div id="calc-next-cta" class="calc-next-cta">
+      <div class="calc-next-head">
+        <p id="calc-next-heading" class="calc-next-title">
+          比價完想找「{product.category}」目前最甜入手款？直接前往酷澎看看 👇
+        </p>
+        <a
+          href={product.coupang_affiliate_url}
+          target="_blank"
+          rel="nofollow sponsored noopener noreferrer"
+          class="btn btn-cta"
+          data-track-affiliate
+          data-placement="calc_self_cta"
+          data-item-slug={product.slug}
+          data-item-name={`${product.brand} ${product.name}`}
+          data-item-category={product.category}
+          data-item-price={product.coupang_price}
+          data-item-unit-price={unitPriceFormatted}
+          data-item-god-tier={product.isGodTier ? 'true' : 'false'}
+        >
+          搶本款酷澎 NT${formatCurrency(product.coupang_price)} →
+        </a>
+      </div>
+
+      {recommendedAlternatives.length > 0 && (
+        <div class="calc-rec-grid">
+          {recommendedAlternatives.map((alt) => (
+            <div class="calc-rec-card">
+              <div class="calc-rec-info">
+                <a href={`/item/${alt.slug}`} class="calc-rec-name">
+                  {alt.isGodTier ? '🟢 達神價 · ' : ''}{alt.brand} {alt.name}
+                </a>
+                <span class="calc-rec-meta tabular-nums">
+                  {getCategoryDisplayMode(alt) === 'value_gap'
+                    ? `酷澎 NT$${formatCurrency(alt.coupang_price)} · 較市價省 ${formatPercent(alt.savingsPercent)}%`
+                    : `每${alt.unit_name} NT$${formatUnitPrice(alt.unitPrice)} · 酷澎 NT$${formatCurrency(alt.coupang_price)}`}
+                </span>
+              </div>
+              <a
+                href={alt.coupang_affiliate_url}
+                target="_blank"
+                rel="nofollow sponsored noopener noreferrer"
+                class="btn-table-cta"
+                aria-label={`前往酷澎查看推薦商品 ${alt.brand} ${alt.name}`}
+                data-track-affiliate
+                data-placement="calc_recommend"
+                data-item-slug={alt.slug}
+                data-item-name={`${alt.brand} ${alt.name}`}
+                data-item-category={alt.category}
+                data-item-price={alt.coupang_price}
+                data-item-unit-price={formatUnitPrice(alt.unitPrice)}
+                data-item-god-tier={alt.isGodTier ? 'true' : 'false'}
+              >
+                酷澎 →
+              </a>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   </section>
 
@@ -337,35 +522,39 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
   <!-- 同分類單價橫向比較表 -->
   <section class="section-card" aria-labelledby="compare-heading">
     <h2 id="compare-heading" class="section-heading">
-      同分類「{product.category}」同類單價橫向比較表
+      同分類「{product.category}」同類{displayMode === 'value_gap' ? '價格與折扣' : '單價'}橫向比較表
     </h2>
     <p class="section-desc">
-      依目前折算單價由低到高自動排序（同品項同單位比價），點擊商品名稱可切換查看詳細規格與試算。
+      點擊商品名稱可切換查看詳細規格與比價試算，或直接點最右側按鈕前往酷澎賣場查看即時優惠。
     </p>
 
     <div class="table-scroll">
       <table class="compare-table">
         <thead>
           <tr>
-            <th>單價排名</th>
+            <th>{displayMode === 'value_gap' ? '折扣排名' : '單價排名'}</th>
             <th>品牌與商品名稱</th>
-            <th>總數量／容量</th>
+            <th>{displayMode === 'value_gap' ? '規格參考' : '總數量／容量'}</th>
             <th>酷澎賣場價</th>
-            <th>折算單價</th>
-            <th>神價狀態</th>
+            {displayMode !== 'value_gap' && <th>折算單價</th>}
+            <th>{displayMode === 'value_gap' ? '價位指標' : '神價狀態'}</th>
             <th>較市價省</th>
+            <th>前往賣場</th>
           </tr>
         </thead>
         <tbody>
           {categoryPeers.map((peer, index) => {
             const isCurrent = peer.slug === product.slug;
+            const peerTier = getPriceTierVerdict(peer.unitPrice, peer.god_tier_unit_price);
             return (
               <tr class={isCurrent ? 'is-current' : ''}>
                 <td class="tabular-nums">
                   <strong>#{index + 1}</strong>
                   {index === 0 && categoryPeers.length > 1 && (
                     <div>
-                      <span class="badge badge-save">同單位最低單價</span>
+                      <span class="badge badge-save">
+                        {displayMode === 'value_gap' ? '最高折扣幅度' : '同單位最低單價'}
+                      </span>
                     </div>
                   )}
                 </td>
@@ -393,27 +582,50 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
                 </td>
                 <td class="tabular-nums">
                   {formatCurrency(peer.total_units)} {peer.unit_name}
-                  <div style="font-size: 0.76rem; color: var(--text-muted);">
-                    ({peer.pack_count}×{peer.units_per_pack})
-                  </div>
+                  {peer.pack_count > 1 && (
+                    <div style="font-size: 0.76rem; color: var(--ink-muted);">
+                      ({peer.pack_count}×{peer.units_per_pack})
+                    </div>
+                  )}
                 </td>
                 <td class="tabular-nums">
                   <strong>NT$ {formatCurrency(peer.coupang_price)}</strong>
                 </td>
-                <td class="tabular-nums">
-                  <strong>NT$ {formatUnitPrice(peer.unitPrice)}</strong>/{peer.unit_name}
-                </td>
+                {displayMode !== 'value_gap' && (
+                  <td class="tabular-nums">
+                    <strong>NT$ {formatUnitPrice(peer.unitPrice)}</strong>/{peer.unit_name}
+                  </td>
+                )}
                 <td>
                   {peer.isGodTier ? (
-                    <span class="badge badge-god">達神價門檻</span>
+                    <span class="badge badge-tier-god">✓ 達神價門檻</span>
                   ) : (
-                    <span class="badge badge-neutral tabular-nums">
-                      門檻 ≤ {formatUnitPrice(peer.god_tier_unit_price)}
+                    <span class={`badge ${peerTier.badgeClass} tabular-nums`}>
+                      {peerTier.icon} {peerTier.key === 'fair' ? '日常合理' : '偏貴'}
                     </span>
                   )}
                 </td>
                 <td class="tabular-nums">
                   <span class="badge badge-save">-{formatPercent(peer.savingsPercent)}%</span>
+                </td>
+                <td>
+                  <a
+                    href={peer.coupang_affiliate_url}
+                    target="_blank"
+                    rel="nofollow sponsored noopener noreferrer"
+                    class="btn-table-cta"
+                    aria-label={`前往酷澎購買 ${peer.brand} ${peer.name}，現價 NT$${formatCurrency(peer.coupang_price)}（另開新視窗）`}
+                    data-track-affiliate
+                    data-placement="compare_table"
+                    data-item-slug={peer.slug}
+                    data-item-name={`${peer.brand} ${peer.name}`}
+                    data-item-category={peer.category}
+                    data-item-price={peer.coupang_price}
+                    data-item-unit-price={formatUnitPrice(peer.unitPrice)}
+                    data-item-god-tier={peer.isGodTier ? 'true' : 'false'}
+                  >
+                    酷澎 →
+                  </a>
                 </td>
               </tr>
             );
@@ -441,6 +653,37 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
   </section>
 
   <AdSlot slotKey="item-bottom" />
+
+  <!-- 手機版底部固定購買列 -->
+  <aside class="sticky-mobile-cta" aria-label="手機版快速購買列">
+    <div class="sticky-cta-summary">
+      <div class="sticky-cta-price-row">
+        <span class="sticky-cta-price tabular-nums">NT$ {formatCurrency(product.coupang_price)}</span>
+        <span>{tierVerdict.emoji}</span>
+      </div>
+      <div class="sticky-cta-sub tabular-nums">
+        {displayMode === 'value_gap'
+          ? `較市價省 ${savingsPercentFormatted}% · 少花 NT$${savingsAmountFormatted}`
+          : `每${product.unit_name} NT$${unitPriceFormatted} · 省 ${savingsPercentFormatted}%`}
+      </div>
+    </div>
+    <a
+      href={product.coupang_affiliate_url}
+      target="_blank"
+      rel="nofollow sponsored noopener noreferrer"
+      class="btn btn-cta sticky-cta-btn"
+      data-track-affiliate
+      data-placement="item_sticky_bar"
+      data-item-slug={product.slug}
+      data-item-name={`${product.brand} ${product.name}`}
+      data-item-category={product.category}
+      data-item-price={product.coupang_price}
+      data-item-unit-price={unitPriceFormatted}
+      data-item-god-tier={product.isGodTier ? 'true' : 'false'}
+    >
+      去酷澎看最新售價 →
+    </a>
+  </aside>
 </BaseLayout>
 
 <script>
@@ -450,20 +693,33 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
   const helperPacks = document.getElementById('helper-packs');
   const helperPerPack = document.getElementById('helper-per-pack');
   const helperPreview = document.getElementById('helper-preview');
+  const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preset-total]'));
   const resultBox = document.getElementById('calc-result-box');
   const resultUnitEl = document.getElementById('calc-other-unit');
+  const tierVerdictEl = document.getElementById('calc-tier-verdict');
   const verdictEl = document.getElementById('calc-verdict');
   const boxDiffEl = document.getElementById('calc-box-diff');
   const godStatusEl = document.getElementById('calc-god-status');
+  const nextCtaBox = document.getElementById('calc-next-cta');
+  const nextHeadingEl = document.getElementById('calc-next-heading');
 
+  const displayMode = calcSection?.dataset.displayMode || 'unit_calculator';
+  const coupangPrice = Number(calcSection?.dataset.coupangPrice || 0);
   const coupangUnitPrice = Number(calcSection?.dataset.coupangUnitPrice || 0);
   const referenceTotalUnits = Number(calcSection?.dataset.totalUnits || 0);
   const godTierThreshold = Number(calcSection?.dataset.godTier || 0);
   const unitName = calcSection?.dataset.unitName || '抽';
+  const itemCategory = calcSection?.dataset.itemCategory || '';
 
   function fmtUnit(value: number): string {
     if (value > 0 && value < 0.1) return value.toFixed(4);
     return value < 1 ? value.toFixed(3) : value.toFixed(2);
+  }
+
+  function applyTierUi(el: HTMLElement | null, key: 'god' | 'fair' | 'high', text: string) {
+    if (!el) return;
+    el.className = `calc-tier-pill badge-tier-${key}`;
+    el.textContent = text;
   }
 
   function updateCalculator() {
@@ -477,8 +733,58 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
     if (!Number.isFinite(otherPrice) || !Number.isFinite(otherUnits) || otherPrice <= 0 || otherUnits <= 0) {
       resultBox?.classList.remove('is-more-expensive', 'is-cheaper');
       if (resultUnitEl) resultUnitEl.textContent = '請輸入有效數值';
-      if (verdictEl) verdictEl.textContent = '價格與總數都必須大於 0 才能計算。';
+      if (tierVerdictEl) {
+        tierVerdictEl.className = 'calc-tier-pill';
+        tierVerdictEl.textContent = '';
+      }
+      if (verdictEl) verdictEl.textContent = '價格與規格數值必須大於 0 才能計算。';
       if (boxDiffEl) boxDiffEl.textContent = '';
+      if (godStatusEl) godStatusEl.textContent = '';
+      return;
+    }
+
+    resultBox?.classList.remove('is-more-expensive', 'is-cheaper');
+
+    if (displayMode === 'value_gap') {
+      const priceDiff = otherPrice - coupangPrice;
+      const absDiff = Math.abs(Math.round(priceDiff));
+      const pctDiff = otherPrice > 0 ? Math.abs((priceDiff / otherPrice) * 100) : 0;
+
+      if (priceDiff > 0) {
+        resultBox?.classList.add('is-more-expensive');
+        if (resultUnitEl) {
+          resultUnitEl.textContent = `現省 NT$ ${absDiff.toLocaleString('zh-TW')}（-${pctDiff.toFixed(1)}%）`;
+        }
+        applyTierUi(tierVerdictEl, 'high', '🔴 別網偏貴先跳過 · 酷澎更便宜');
+        if (verdictEl) verdictEl.textContent = `✕ 他網多花 NT$ ${absDiff.toLocaleString('zh-TW')}`;
+        if (boxDiffEl) {
+          boxDiffEl.textContent = `對比他網 NT$ ${Math.round(otherPrice).toLocaleString('zh-TW')}，直接在酷澎買 NT$ ${coupangPrice.toLocaleString('zh-TW')} 更省！`;
+        }
+        nextCtaBox?.classList.add('is-urgent');
+        if (nextHeadingEl) {
+          nextHeadingEl.textContent = `他網要價偏高！趁現在酷澎較省 NT$${absDiff.toLocaleString('zh-TW')} 直接入手 👇`;
+        }
+      } else if (priceDiff < 0) {
+        resultBox?.classList.add('is-cheaper');
+        if (resultUnitEl) {
+          resultUnitEl.textContent = `他網較省 NT$ ${absDiff.toLocaleString('zh-TW')}`;
+        }
+        applyTierUi(tierVerdictEl, 'god', '🟢 好價出現 · 確認免運與效期可衝');
+        if (verdictEl) verdictEl.textContent = `✓ 你查到的他網價格比目前酷澎更低`;
+        if (boxDiffEl) {
+          boxDiffEl.textContent = `記得對照是否為同容量／同官方直營版本與運費門檻；下方也可順手看「${itemCategory}」其他特價款。`;
+        }
+        nextCtaBox?.classList.remove('is-urgent');
+        if (nextHeadingEl) {
+          nextHeadingEl.textContent = `若那邊需要額外湊免運，可順手對照目前酷澎「${itemCategory}」高折款 👇`;
+        }
+      } else {
+        if (resultUnitEl) resultUnitEl.textContent = `兩邊同價 NT$ ${coupangPrice.toLocaleString('zh-TW')}`;
+        applyTierUi(tierVerdictEl, 'fair', '🟡 日常合理價（可比配送與刷卡回饋）');
+        if (verdictEl) verdictEl.textContent = '兩邊通路售價一致，哪家免運門檻低就選哪家。';
+        if (boxDiffEl) boxDiffEl.textContent = '';
+        nextCtaBox?.classList.remove('is-urgent');
+      }
       if (godStatusEl) godStatusEl.textContent = '';
       return;
     }
@@ -492,30 +798,40 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
       resultUnitEl.textContent = `NT$ ${fmtUnit(otherUnitPrice)} /${unitName}`;
     }
 
-    resultBox?.classList.remove('is-more-expensive', 'is-cheaper');
+    let tierKey: 'god' | 'fair' | 'high' = 'fair';
+    if (otherUnitPrice <= godTierThreshold) {
+      tierKey = 'god';
+      applyTierUi(tierVerdictEl, 'god', '🟢 閉眼囤貨價 · ✓ 達神價門檻');
+    } else if (otherUnitPrice <= godTierThreshold * 1.25) {
+      tierKey = 'fair';
+      applyTierUi(tierVerdictEl, 'fair', '🟡 日常合理價（急用再買）');
+    } else {
+      tierKey = 'high';
+      applyTierUi(tierVerdictEl, 'high', '🔴 偏貴先跳過');
+    }
 
     if (diffPerUnit > 1e-5) {
       resultBox?.classList.add('is-more-expensive');
       if (verdictEl) {
-        verdictEl.textContent = `比酷澎貴 NT$ ${fmtUnit(absDiffPerUnit)} / ${unitName}`;
+        verdictEl.textContent = `✕ 比酷澎貴 NT$ ${fmtUnit(absDiffPerUnit)} / ${unitName}`;
       }
       if (boxDiffEl) {
-        boxDiffEl.textContent = `以本頁箱購總數（${referenceTotalUnits.toLocaleString('zh-TW')} ${unitName}）換算，選擇酷澎可省約 NT$ ${equivalentBoxDiff.toLocaleString('zh-TW')}。`;
+        boxDiffEl.textContent = `以本頁規格（${referenceTotalUnits.toLocaleString('zh-TW')} ${unitName}）換算，改買酷澎可省約 NT$ ${equivalentBoxDiff.toLocaleString('zh-TW')}。`;
       }
     } else if (diffPerUnit < -1e-5) {
       resultBox?.classList.add('is-cheaper');
       if (verdictEl) {
-        verdictEl.textContent = `比酷澎便宜 NT$ ${fmtUnit(absDiffPerUnit)} / ${unitName}`;
+        verdictEl.textContent = `✓ 比酷澎便宜 NT$ ${fmtUnit(absDiffPerUnit)} / ${unitName}`;
       }
       if (boxDiffEl) {
-        boxDiffEl.textContent = `以本頁箱購總數（${referenceTotalUnits.toLocaleString('zh-TW')} ${unitName}）換算，該通路比酷澎更省約 NT$ ${equivalentBoxDiff.toLocaleString('zh-TW')}。`;
+        boxDiffEl.textContent = `以本頁規格（${referenceTotalUnits.toLocaleString('zh-TW')} ${unitName}）換算，該通路更省約 NT$ ${equivalentBoxDiff.toLocaleString('zh-TW')}。`;
       }
     } else {
       if (verdictEl) {
-        verdictEl.textContent = `與目前酷澎單價相同（NT$ ${fmtUnit(coupangUnitPrice)} / ${unitName}）`;
+        verdictEl.textContent = `兩邊單價相同（NT$ ${fmtUnit(coupangUnitPrice)} / ${unitName}）`;
       }
       if (boxDiffEl) {
-        boxDiffEl.textContent = '兩邊每單位價格幾乎一致，可依免運門檻或回饋選擇。';
+        boxDiffEl.textContent = '兩邊每單位價格一致，可依免運門檻或刷卡回饋決定。';
       }
     }
 
@@ -524,13 +840,33 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
       const badge = document.createElement('span');
       if (otherUnitPrice <= godTierThreshold) {
         badge.className = 'badge badge-god';
-        badge.textContent = `✓ 此價格已達神價門檻（≤ NT$ ${fmtUnit(godTierThreshold)}/${unitName}）`;
+        badge.textContent = `✓ 已低於好價線（基準 ≤ NT$ ${fmtUnit(godTierThreshold)}/${unitName}）`;
       } else {
         badge.className = 'badge badge-neutral';
-        badge.textContent = `未達神價門檻（門檻 ≤ NT$ ${fmtUnit(godTierThreshold)}/${unitName}）`;
+        badge.textContent = `距神價門檻還有空間（基準 ≤ NT$ ${fmtUnit(godTierThreshold)}/${unitName}）`;
       }
       godStatusEl.appendChild(badge);
     }
+
+    if (nextCtaBox && nextHeadingEl) {
+      if (tierKey === 'high' || diffPerUnit > 1e-5) {
+        nextCtaBox.classList.add('is-urgent');
+        nextHeadingEl.textContent = `覺得這組偏貴？看看「${itemCategory}」目前酷澎低於囤貨價或更划算的熱銷款 👇`;
+      } else if (tierKey === 'fair') {
+        nextCtaBox.classList.add('is-urgent');
+        nextHeadingEl.textContent = `只是一般合理價、不急可多比兩款：酷澎目前「${itemCategory}」精選低價區 👇`;
+      } else {
+        nextCtaBox.classList.remove('is-urgent');
+        nextHeadingEl.textContent = `已是閉眼囤貨價！同品類「${itemCategory}」也可以一起比看有沒有更香組合 👇`;
+      }
+    }
+  }
+
+  function syncActivePresetState(currentTotal: number) {
+    presetButtons.forEach((btn) => {
+      const isMatch = Number(btn.dataset.presetTotal || 0) === currentTotal;
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
   }
 
   function syncHelperTotal() {
@@ -550,11 +886,36 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
       if (helperPreview) {
         helperPreview.textContent = `= ${total.toLocaleString('zh-TW')} ${unitName}`;
       }
+      syncActivePresetState(total);
       updateCalculator();
     } else if (helperPreview) {
       helperPreview.textContent = '';
     }
   }
+
+  presetButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const packs = Number(btn.dataset.presetPacks || 1);
+      const perPack = Number(btn.dataset.presetPerPack || 1);
+      const total = Number(btn.dataset.presetTotal || 1);
+
+      if (unitsInput instanceof HTMLInputElement) {
+        unitsInput.value = String(total);
+      }
+      if (helperPacks instanceof HTMLInputElement) {
+        helperPacks.value = String(packs);
+      }
+      if (helperPerPack instanceof HTMLInputElement) {
+        helperPerPack.value = String(perPack);
+      }
+      if (helperPreview) {
+        helperPreview.textContent = `= ${total.toLocaleString('zh-TW')} ${unitName}`;
+      }
+      syncActivePresetState(total);
+      updateCalculator();
+      scheduleCalculatorTrack();
+    });
+  });
 
   let calcTrackTimer: number | undefined;
   let hasTrackedCalculatorUse = false;
@@ -594,6 +955,9 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
     scheduleCalculatorTrack();
   });
   unitsInput?.addEventListener('input', () => {
+    if (unitsInput instanceof HTMLInputElement) {
+      syncActivePresetState(Number(unitsInput.value));
+    }
     updateCalculator();
     scheduleCalculatorTrack();
   });

@@ -250,3 +250,273 @@ export function getPeerSubGroup(product: Product): string {
   }
   return product.unit_name;
 }
+
+export type CategoryDisplayMode = 'unit_calculator' | 'supplement' | 'value_gap';
+
+/**
+ * 依據 5 大分類自適應前端呈現模式：
+ * - unit_calculator：生活日用、母嬰用品、零食團購（完整單價拆算＋神價線＋別網試算）
+ * - supplement：保健食品（每顆／每條／每日參考成本＋好價基準）
+ * - value_gap：韓系美妝護髮、平價小家電（隱藏箱購單價拆算，主打較市價省 %、核心痛點標籤與通路價差試算）
+ */
+export function getCategoryDisplayMode(product: Product): CategoryDisplayMode {
+  if (product.category === '韓系美妝護髮') return 'value_gap';
+  if (product.category === '保健與小家電') {
+    if (product.unit_name === '台' || product.total_units === 1) return 'value_gap';
+    return 'supplement';
+  }
+  return 'unit_calculator';
+}
+
+export type PriceTierKey = 'god' | 'fair' | 'high';
+
+export interface PriceTierVerdict {
+  key: PriceTierKey;
+  emoji: string;
+  icon: string;
+  label: string;
+  shortLabel: string;
+  badgeClass: string;
+}
+
+export function getPriceTierVerdict(unitPrice: number, threshold: number): PriceTierVerdict {
+  const safeThreshold = threshold > 0 ? threshold : unitPrice;
+  const ratio = unitPrice / safeThreshold;
+  if (ratio <= 1.0001) {
+    return {
+      key: 'god',
+      emoji: '🟢',
+      icon: '✓',
+      label: '🟢 閉眼囤貨價 · ✓ 達神價門檻',
+      shortLabel: '🟢 閉眼囤貨價',
+      badgeClass: 'badge-tier-god',
+    };
+  }
+  if (ratio <= 1.25) {
+    return {
+      key: 'fair',
+      emoji: '🟡',
+      icon: '▲',
+      label: '🟡 日常合理價（急用再買）',
+      shortLabel: '🟡 日常合理價',
+      badgeClass: 'badge-tier-fair',
+    };
+  }
+  return {
+    key: 'high',
+    emoji: '🔴',
+    icon: '!',
+    label: '🔴 偏貴先跳過',
+    shortLabel: '🔴 偏貴先跳過',
+    badgeClass: 'badge-tier-high',
+  };
+}
+
+/**
+ * 為每張卡片產生一句精簡俐落的「省錢理由／划算亮點」（不誇大、無廣告腔）。
+ */
+export function getSavingsHighlight(product: ProductWithMetrics): string {
+  const mode = getCategoryDisplayMode(product);
+  if (product.priceDropAmount > 0) {
+    return `較前次追蹤再降 NT$${formatCurrency(product.priceDropAmount)}`;
+  }
+  if (mode === 'value_gap') {
+    if (product.unit_name === '台') {
+      return `免破千實用價，比一般通路省 NT$${formatCurrency(product.savingsAmount)}`;
+    }
+    return `比一般／代購價省 ${Math.round(product.savingsPercent)}%（少花 NT$${formatCurrency(product.savingsAmount)}）`;
+  }
+  if (mode === 'supplement') {
+    const dailyCost = formatUnitPrice(product.unitPrice);
+    if (product.isGodTier) {
+      return `✓ 已達好價線 · 日常每次約 NT$${dailyCost}`;
+    }
+    return `每次補充約 NT$${dailyCost}，比原價省 ${Math.round(product.savingsPercent)}%`;
+  }
+  if (product.isGodTier && product.savingsPercent >= 30) {
+    return `✓ 達囤貨神價，較市價省約 ${Math.round(product.savingsPercent)}%`;
+  }
+  if (product.isGodTier) {
+    const unitSaved = Math.max(0, product.regularUnitPrice - product.unitPrice);
+    return `✓ 踩進神價線，每${product.unit_name}少花 NT$${formatUnitPrice(unitSaved)}`;
+  }
+  if (product.savingsPercent >= 25) {
+    return `較市價省 NT$${formatCurrency(product.savingsAmount)}（-${Math.round(product.savingsPercent)}%）`;
+  }
+  return `現省 NT$${formatCurrency(product.savingsAmount)}，宅配送到家免手扛`;
+}
+
+/**
+ * 韓系美妝護髮與平價小家電用的簡短痛點／價值標籤（不含醫療誇大宣稱）。
+ */
+export function getValueGapTags(product: ProductWithMetrics): string[] {
+  const sub = getPeerSubGroup(product);
+  const text = `${product.brand} ${product.name}`.toLowerCase();
+  const tags: string[] = [];
+
+  if (sub === 'appliance') {
+    tags.push(product.coupang_price <= 600 ? '五百內小資入坑' : '千元內租屋家電');
+    tags.push(text.includes('壺') ? '桌邊溫煮茶飲不費力' : '無明火套房一鍋搞定');
+  } else if (sub === 'toner_pad') {
+    tags.push('懶人擦拭二次清潔');
+    tags.push('罐裝夾取衛生好保存');
+  } else if (sub === 'cleanser') {
+    tags.push('洗後清爽少黏膩感');
+    tags.push('日常控油潔顏補貨價');
+  } else if (sub === 'hair_care') {
+    tags.push(product.total_units >= 800 ? '1000ml 家庭號耐用' : '沙龍級質感在家護理');
+    tags.push('免扛重瓶直接宅配');
+  } else if (product.category === '韓系美妝護髮') {
+    tags.push('比找代購更快速到貨');
+    tags.push(text.includes('1+1') || product.pack_count > 1 ? '雙入組合攤低門檻' : '韓國熱銷直供安心選');
+  }
+
+  return tags.slice(0, 2);
+}
+
+export interface CalcPreset {
+  label: string;
+  packs: number;
+  perPack: number;
+  total: number;
+}
+
+/**
+ * 依商品細分類產生手機端「常見規格一鍵帶入」快捷按鈕。
+ */
+export function getCalcPresets(product: ProductWithMetrics): CalcPreset[] {
+  const mode = getCategoryDisplayMode(product);
+  if (mode === 'value_gap') return [];
+
+  const sub = getPeerSubGroup(product);
+  const candidates: CalcPreset[] = [
+    {
+      label:
+        product.pack_count > 1
+          ? `同本款 ${product.pack_count}×${product.units_per_pack}`
+          : `同本款 ${formatCurrency(product.total_units)}${product.unit_name}`,
+      packs: product.pack_count,
+      perPack: product.units_per_pack,
+      total: product.total_units,
+    },
+  ];
+
+  const extrasBySub: Record<string, CalcPreset[]> = {
+    tissue: [
+      { label: '100抽×72包', packs: 72, perPack: 100, total: 7200 },
+      { label: '110抽×60包', packs: 60, perPack: 110, total: 6600 },
+      { label: '150抽×56包', packs: 56, perPack: 150, total: 8400 },
+      { label: '100抽×24包', packs: 24, perPack: 100, total: 2400 },
+    ],
+    laundry_pods: [
+      { label: '洗衣球 30顆', packs: 1, perPack: 30, total: 30 },
+      { label: '洗衣球 50顆', packs: 1, perPack: 50, total: 50 },
+      { label: '大袋 73顆', packs: 1, perPack: 73, total: 73 },
+      { label: '箱購 90×2顆', packs: 2, perPack: 90, total: 180 },
+    ],
+    wipes: [
+      { label: '80抽×12包', packs: 12, perPack: 80, total: 960 },
+      { label: '80抽×18包', packs: 18, perPack: 80, total: 1440 },
+      { label: '100抽×20包', packs: 20, perPack: 100, total: 2000 },
+    ],
+    baby_wipes: [
+      { label: '80抽×12包', packs: 12, perPack: 80, total: 960 },
+      { label: '80抽×18包', packs: 18, perPack: 80, total: 1440 },
+      { label: '100抽×20包', packs: 20, perPack: 100, total: 2000 },
+    ],
+    diaper: [
+      { label: '單包 44片', packs: 1, perPack: 44, total: 44 },
+      { label: '3包組 138片', packs: 3, perPack: 46, total: 138 },
+      { label: '整箱 168片', packs: 4, perPack: 42, total: 168 },
+      { label: '大箱 208片', packs: 4, perPack: 52, total: 208 },
+    ],
+    kitchen_towel: [
+      { label: '120張×12包', packs: 12, perPack: 120, total: 1440 },
+      { label: '112張×24包', packs: 24, perPack: 112, total: 2688 },
+      { label: '70抽×24捲', packs: 24, perPack: 70, total: 1680 },
+    ],
+    snack: [
+      { label: '單包零買 (1包)', packs: 1, perPack: 1, total: 1 },
+      { label: '3入量販', packs: 3, perPack: 1, total: 3 },
+      { label: '6包分享', packs: 6, perPack: 1, total: 6 },
+      { label: '10包整箱', packs: 10, perPack: 1, total: 10 },
+    ],
+    baby_snack: [
+      { label: '單包試吃', packs: 1, perPack: 1, total: 1 },
+      { label: '2包優惠組', packs: 2, perPack: 1, total: 2 },
+      { label: '4包囤貨組', packs: 4, perPack: 1, total: 4 },
+    ],
+    fish_oil: [
+      { label: '60顆小瓶', packs: 1, perPack: 60, total: 60 },
+      { label: '120顆標準裝', packs: 1, perPack: 120, total: 120 },
+      { label: '180顆大罐', packs: 1, perPack: 180, total: 180 },
+    ],
+    lutein: [
+      { label: '30顆月裝', packs: 1, perPack: 30, total: 30 },
+      { label: '60顆盒裝', packs: 1, perPack: 60, total: 60 },
+      { label: '120顆囤貨瓶', packs: 1, perPack: 120, total: 120 },
+    ],
+    probiotics: [
+      { label: `30${product.unit_name}月裝`, packs: 1, perPack: 30, total: 30 },
+      { label: `50${product.unit_name}袋裝`, packs: 1, perPack: 50, total: 50 },
+      { label: `60${product.unit_name}大盒`, packs: 1, perPack: 60, total: 60 },
+    ],
+  };
+
+  const fallbackExtras: CalcPreset[] =
+    product.unit_name === '毫升' || product.unit_name === '克'
+      ? [
+          { label: `500${product.unit_name}`, packs: 1, perPack: 500, total: 500 },
+          { label: `1000${product.unit_name}`, packs: 1, perPack: 1000, total: 1000 },
+          { label: `1500×2`, packs: 2, perPack: 1500, total: 3000 },
+        ]
+      : [
+          { label: `2組`, packs: 2, perPack: product.units_per_pack, total: 2 * product.units_per_pack },
+          { label: `4組`, packs: 4, perPack: product.units_per_pack, total: 4 * product.units_per_pack },
+        ];
+
+  const pool = extrasBySub[sub] ?? fallbackExtras;
+  for (const preset of pool) {
+    if (candidates.length >= 4) break;
+    if (!candidates.some((c) => c.total === preset.total)) {
+      candidates.push(preset);
+    }
+  }
+  return candidates;
+}
+
+/**
+ * 計算機結果底下的「無縫導購推薦」：優先挑選同品類中已達神價門檻或折扣最甜的品項。
+ */
+export function getRecommendedAlternatives(
+  product: ProductWithMetrics,
+  allProducts: ProductWithMetrics[],
+  limit = 2,
+): ProductWithMetrics[] {
+  const currentSub = getPeerSubGroup(product);
+  const currentMode = getCategoryDisplayMode(product);
+
+  const sameGroup = allProducts.filter(
+    (item) => item.slug !== product.slug && item.category === product.category,
+  );
+
+  const scored = sameGroup.sort((a, b) => {
+    const aSameSub = getPeerSubGroup(a) === currentSub ? 0 : 1;
+    const bSameSub = getPeerSubGroup(b) === currentSub ? 0 : 1;
+    if (aSameSub !== bSameSub) return aSameSub - bSameSub;
+
+    const aGod = a.isGodTier ? 0 : 1;
+    const bGod = b.isGodTier ? 0 : 1;
+    if (aGod !== bGod) return aGod - bGod;
+
+    if (currentMode === 'value_gap') {
+      return b.savingsPercent - a.savingsPercent;
+    }
+    if (a.unit_name === product.unit_name && b.unit_name === product.unit_name) {
+      return a.unitPrice - b.unitPrice;
+    }
+    return b.savingsPercent - a.savingsPercent;
+  });
+
+  return scored.slice(0, limit);
+}

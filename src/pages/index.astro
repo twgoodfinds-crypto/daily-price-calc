@@ -8,6 +8,10 @@ import {
   formatPercent,
   formatUnitPrice,
   getAllProductsWithMetrics,
+  getCategoryDisplayMode,
+  getPriceTierVerdict,
+  getSavingsHighlight,
+  getValueGapTags,
 } from '../lib/pricing';
 
 const products = getAllProductsWithMetrics();
@@ -93,13 +97,13 @@ const pageDescription =
     <div class="toolbar-controls">
       <label class="god-toggle">
         <input type="checkbox" id="god-tier-only" />
-        <span>只看達神價門檻</span>
+        <span>✓ 只看達神價門檻</span>
       </label>
 
       {promoCount > 0 && (
         <label class="promo-toggle">
           <input type="checkbox" id="promo-only" />
-          <span>只看活動特價 ({promoCount})</span>
+          <span>限時調價 ({promoCount})</span>
         </label>
       )}
 
@@ -114,14 +118,24 @@ const pageDescription =
       <select id="sort-select" class="control-select" aria-label="排序方式">
         <option value="default">預設順序</option>
         <option value="unit-asc">每單位單價：由低到高</option>
-        <option value="total-asc">整箱結帳價：由低到高</option>
-        <option value="discount-desc">較市價折扣：由高到低</option>
-        <option value="god-first">最殺神價優先（低於門檻%）</option>
+        <option value="total-asc">酷澎結帳價：由低到高</option>
+        <option value="discount-desc">較市價省 %：由高到低</option>
+        <option value="god-first">達神價優先（閉眼囤）</option>
       </select>
+
+      <button
+        type="button"
+        id="toolbar-reset-btn"
+        class="reset-inline-btn"
+        hidden
+        aria-label="重設所有分類、勾選與關鍵字篩選"
+      >
+        ↺ 重設篩選
+      </button>
     </div>
   </section>
 
-  <div class="results-meta">
+  <div class="results-meta" aria-live="polite">
     <span id="visible-count-text" class="tabular-nums">
       顯示 <strong id="visible-count-num">{products.length}</strong> / {products.length} 項商品
     </span>
@@ -129,123 +143,173 @@ const pageDescription =
   </div>
 
   <section id="product-grid" class="product-grid" aria-label="酷澎精選商品單價清單">
-    {products.map((item, idx) => (
-      <article
-        class={`product-card ${item.isGodTier ? 'is-god-tier' : ''} ${item.hasActivePromo ? 'is-promo-active' : ''}`}
-        data-index={idx}
-        data-category={item.category}
-        data-god-tier={item.isGodTier ? 'true' : 'false'}
-        data-promo={item.hasActivePromo ? 'true' : 'false'}
-        data-unit-price={item.unitPrice}
-        data-coupang-price={item.coupang_price}
-        data-unit-name={item.unit_name}
-        data-god-margin={((item.god_tier_unit_price - item.unitPrice) / item.god_tier_unit_price).toFixed(6)}
-        data-discount={item.savingsPercent}
-        data-search={`${item.brand} ${item.name} ${item.category}`.toLowerCase()}
-      >
-        <div class="card-header">
-          <div class="card-header-left">
-            <span class="card-seq tabular-nums">No.{String(idx + 1).padStart(2, '0')}</span>
-            <span class="badge badge-category">{item.category}</span>
-            {item.hasActivePromo && <span class="badge badge-promo">{item.promo_tag}</span>}
-          </div>
-          {item.isGodTier ? (
-            <span class="badge badge-god">達神價門檻</span>
-          ) : (
-            <span class="badge badge-neutral tabular-nums">
-              +{formatUnitPrice(item.godTierDiff)}/{item.unit_name}
-            </span>
-          )}
-        </div>
+    {products.map((item, idx) => {
+      const displayMode = getCategoryDisplayMode(item);
+      const tier = getPriceTierVerdict(item.unitPrice, item.god_tier_unit_price);
+      const highlight = getSavingsHighlight(item);
+      const valueTags = displayMode === 'value_gap' ? getValueGapTags(item) : [];
 
-        <a
-          href={`/item/${item.slug}`}
-          class="card-thumb-link"
-          aria-label={`查看 ${item.brand} ${item.name} 實算與比價`}
+      return (
+        <article
+          class={`product-card ${item.isGodTier ? 'is-god-tier' : ''} ${item.hasActivePromo ? 'is-promo-active' : ''}`}
+          data-index={idx}
+          data-category={item.category}
+          data-display-mode={displayMode}
+          data-god-tier={item.isGodTier ? 'true' : 'false'}
+          data-promo={item.hasActivePromo ? 'true' : 'false'}
+          data-unit-price={item.unitPrice}
+          data-coupang-price={item.coupang_price}
+          data-unit-name={item.unit_name}
+          data-god-margin={((item.god_tier_unit_price - item.unitPrice) / item.god_tier_unit_price).toFixed(6)}
+          data-discount={item.savingsPercent}
+          data-search={`${item.brand} ${item.name} ${item.category} ${item.best_for}`.toLowerCase()}
         >
-          <ProductThumb product={item} variant="card" eager={idx < 6} />
-        </a>
-
-        <div class="card-title-group">
-          <span class="card-brand">{item.brand}</span>
-          <h2 class="card-title">
-            <a href={`/item/${item.slug}`}>{item.name}</a>
-          </h2>
-        </div>
-
-        <p class="card-spec tabular-nums">
-          {item.pack_count > 1 ? (
-            <>
-              {item.pack_count} 組 × {item.units_per_pack} {item.unit_name} · 共{' '}
-              {formatCurrency(item.total_units)} {item.unit_name}
-            </>
-          ) : item.total_units === 1 ? (
-            <>
-              單品 1 {item.unit_name}（實算組合現價）
-            </>
-          ) : (
-            <>
-              單件裝 · 共 {formatCurrency(item.total_units)} {item.unit_name}
-            </>
-          )}
-        </p>
-
-        <div class="unit-price-panel">
-          <div class="unit-price-top">
-            <span class="unit-price-label">
-              {item.total_units === 1 && item.unit_name === '台'
-                ? '實算單台現價'
-                : `每${item.unit_name}折算單價`}
-            </span>
-            <div class="unit-price-main tabular-nums">
-              <span class="unit-price-currency">NT$</span>
-              <span class="unit-price-value">{formatUnitPrice(item.unitPrice)}</span>
-              <span class="unit-price-unit">/{item.unit_name}</span>
+          <div class="card-header">
+            <div class="card-header-left">
+              <span class="card-seq tabular-nums">No.{String(idx + 1).padStart(2, '0')}</span>
+              <span class="badge badge-category">{item.category}</span>
+              {item.hasActivePromo && <span class="badge badge-promo">{item.promo_tag}</span>}
             </div>
-          </div>
-          <div class="threshold-inline tabular-nums">
-            <span>門檻基準 ≤ NT$ {formatUnitPrice(item.god_tier_unit_price)}/{item.unit_name}</span>
-            <span class={item.isGodTier ? 'delta-pass' : 'delta-over'}>
-              {item.isGodTier ? '✓ 低於門檻' : '略高於門檻'}
-            </span>
-          </div>
-        </div>
-
-        <div class="price-row tabular-nums">
-          <div class="coupang-price-line">
-            <span class="coupang-tag">酷澎現價</span>
-            <strong>NT$ {formatCurrency(item.coupang_price)}</strong>
-            <span class="regular-price-strike">NT$ {formatCurrency(item.regular_price)}</span>
-            {item.priceDropAmount > 0 && (
-              <span class="price-drop-tag">↓降NT${formatCurrency(item.priceDropAmount)}</span>
+            {item.isGodTier ? (
+              <span class="badge badge-tier-god">✓ 達神價門檻</span>
+            ) : (
+              <span class={`badge ${tier.badgeClass} tabular-nums`}>
+                {tier.icon} {tier.key === 'fair' ? '日常合理價' : '偏貴先跳過'}
+              </span>
             )}
           </div>
-          <span class="badge badge-save">-{formatPercent(item.savingsPercent)}%</span>
-        </div>
 
-        <div class="card-actions">
-          <a href={`/item/${item.slug}`} class="btn btn-secondary">
-            詳細試算 & 比價
-          </a>
           <a
-            href={item.coupang_affiliate_url}
-            target="_blank"
-            rel="nofollow sponsored noopener noreferrer"
-            class="btn btn-cta"
-            data-track-affiliate
-            data-placement="home_card"
-            data-item-slug={item.slug}
-            data-item-name={`${item.brand} ${item.name}`}
-            data-item-category={item.category}
-            data-item-price={item.coupang_price}
-            data-item-unit-price={formatUnitPrice(item.unitPrice)}
-            data-item-god-tier={item.isGodTier ? 'true' : 'false'}
+            href={`/item/${item.slug}`}
+            class="card-thumb-link"
+            aria-label={`查看 ${item.brand} ${item.name} 詳細規格與比價試算`}
           >
-            酷澎賣場 →
+            <ProductThumb product={item} variant="card" eager={idx < 6} />
           </a>
-        </div>
-      </article>
-    ))}
+
+          <div class="card-title-group">
+            <span class="card-brand">{item.brand}</span>
+            <h2 class="card-title">
+              <a href={`/item/${item.slug}`}>{item.name}</a>
+            </h2>
+          </div>
+
+          <p class="card-spec tabular-nums">
+            {displayMode === 'value_gap' ? (
+              item.unit_name === '台' ? (
+                <>單台實用家電 · 酷澎通路比價</>
+              ) : item.pack_count > 1 ? (
+                <>{item.pack_count} 入組（單入 {item.units_per_pack} {item.unit_name}）</>
+              ) : (
+                <>規格容量 · {formatCurrency(item.total_units)} {item.unit_name}</>
+              )
+            ) : item.pack_count > 1 ? (
+              <>
+                {item.pack_count} 組 × {item.units_per_pack} {item.unit_name} · 共{' '}
+                {formatCurrency(item.total_units)} {item.unit_name}
+              </>
+            ) : (
+              <>
+                單件裝 · 共 {formatCurrency(item.total_units)} {item.unit_name}
+              </>
+            )}
+          </p>
+
+          {displayMode === 'value_gap' ? (
+            <div class="value-gap-panel">
+              <div class="value-gap-top">
+                <span class="unit-price-label">較一般通路約省</span>
+                <span class="value-gap-save-figure tabular-nums">
+                  省 {formatPercent(item.savingsPercent)}%（NT${formatCurrency(item.savingsAmount)}）
+                </span>
+              </div>
+              {valueTags.length > 0 && (
+                <div class="value-tags-row" aria-label="核心痛點亮點">
+                  {valueTags.map((tag) => (
+                    <span class="value-tag-pill">✓ {tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div class="unit-price-panel">
+              <div class="unit-price-top">
+                <span class="unit-price-label">
+                  {displayMode === 'supplement'
+                    ? `每份／每${item.unit_name}成本`
+                    : `每${item.unit_name}折算單價`}
+                </span>
+                <div class="unit-price-main tabular-nums">
+                  <span class="unit-price-currency">NT$</span>
+                  <span class="unit-price-value">{formatUnitPrice(item.unitPrice)}</span>
+                  <span class="unit-price-unit">/{item.unit_name}</span>
+                </div>
+              </div>
+              <div class="threshold-inline tabular-nums">
+                {displayMode === 'supplement' ? (
+                  <>
+                    <span class="supplement-daily-note">
+                      好價基準 ≤ NT$ {formatUnitPrice(item.god_tier_unit_price)}/{item.unit_name}
+                    </span>
+                    <span class={item.isGodTier ? 'delta-pass' : 'delta-over'}>
+                      {item.isGodTier ? '✓ 達好價線' : '▲ 日常參考'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>神價門檻 ≤ NT$ {formatUnitPrice(item.god_tier_unit_price)}/{item.unit_name}</span>
+                    <span class={item.isGodTier ? 'delta-pass' : 'delta-over'}>
+                      {item.isGodTier ? '✓ 閉眼囤' : tier.key === 'fair' ? '▲ 合理價' : '! 偏貴'}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          <p class="savings-highlight-line tabular-nums">{highlight}</p>
+
+          <div class="price-row tabular-nums">
+            <div class="coupang-price-line">
+              <span class="coupang-tag">酷澎現價</span>
+              <strong>NT$ {formatCurrency(item.coupang_price)}</strong>
+              <span class="regular-price-strike">NT$ {formatCurrency(item.regular_price)}</span>
+              {item.priceDropAmount > 0 && (
+                <span class="price-drop-tag">↓降NT${formatCurrency(item.priceDropAmount)}</span>
+              )}
+            </div>
+            <span class="badge badge-save">-{formatPercent(item.savingsPercent)}%</span>
+          </div>
+
+          <div class="card-actions">
+            <a
+              href={item.coupang_affiliate_url}
+              target="_blank"
+              rel="nofollow sponsored noopener noreferrer"
+              class="btn btn-cta"
+              aria-label={`去酷澎搶購 ${item.brand} ${item.name}（現價 NT$${formatCurrency(item.coupang_price)}，另開新視窗）`}
+              data-track-affiliate
+              data-placement="home_card"
+              data-item-slug={item.slug}
+              data-item-name={`${item.brand} ${item.name}`}
+              data-item-category={item.category}
+              data-item-price={item.coupang_price}
+              data-item-unit-price={formatUnitPrice(item.unitPrice)}
+              data-item-god-tier={item.isGodTier ? 'true' : 'false'}
+            >
+              去酷澎搶購 →
+            </a>
+            <a
+              href={`/item/${item.slug}`}
+              class="btn btn-secondary"
+              aria-label={`開啟 ${item.brand} ${item.name} 詳細試算與比價`}
+            >
+              詳細試算
+            </a>
+          </div>
+        </article>
+      );
+    })}
   </section>
 
   <div id="empty-state" class="empty-state" hidden>
@@ -271,6 +335,7 @@ const pageDescription =
   const sortUnitHint = document.getElementById('sort-unit-hint');
   const emptyState = document.getElementById('empty-state');
   const resetBtn = document.getElementById('reset-filters-btn');
+  const toolbarResetBtn = document.getElementById('toolbar-reset-btn');
 
   let activeCategory = '全部';
 
@@ -345,18 +410,27 @@ const pageDescription =
     if (sortUnitHint) {
       if (sortMode === 'unit-asc' && visibleUnits.size > 1) {
         const previewUnits = Array.from(visibleUnits).slice(0, 4).join('／');
-        sortUnitHint.textContent = `提醒：目前混有「${previewUnits}」等 ${visibleUnits.size} 種單位，建議先點單一分類再比單價最準（比總價請改選「整箱結帳價」）`;
+        sortUnitHint.textContent = `提醒：目前混有「${previewUnits}」等 ${visibleUnits.size} 種單位，建議先點單一分類再比單價最準`;
         sortUnitHint.classList.add('is-warn');
+      } else if (activeCategory === '韓系美妝護髮') {
+        sortUnitHint.textContent = '本分類以「較市價省 %」與核心亮點呈現，點進「詳細試算」可直接算與代購價差';
+        sortUnitHint.classList.remove('is-warn');
       } else if (sortMode === 'total-asc') {
-        sortUnitHint.textContent = '依酷澎實付整箱／整組總價由低到高排序（適合找百元湊免運）';
+        sortUnitHint.textContent = '依酷澎實付結帳總價由低到高排序（適合找百元湊免運）';
         sortUnitHint.classList.remove('is-warn');
       } else if (sortMode === 'god-first') {
-        sortUnitHint.textContent = '依低於各自神價門檻的折數幅度排序（最划算者靠前）';
+        sortUnitHint.textContent = '依低於各自神價門檻的折數幅度排序（閉眼囤貨款靠前）';
         sortUnitHint.classList.remove('is-warn');
       } else {
-        sortUnitHint.textContent = '單價均以酷澎頁顯金額除以總單位數計算';
+        sortUnitHint.textContent = '每品項皆標註狀態圖示（✓ 達神價 / ▲ 合理 / ! 偏貴），點進內頁可自訂比價';
         sortUnitHint.classList.remove('is-warn');
       }
+    }
+
+    const hasActiveFilter =
+      activeCategory !== '全部' || onlyGodTier || onlyPromo || keyword.length > 0 || sortMode !== 'default';
+    if (toolbarResetBtn) {
+      toolbarResetBtn.hidden = !hasActiveFilter;
     }
 
     if (visibleCountNum) {
@@ -450,7 +524,7 @@ const pageDescription =
     emitFilterEvent('sort_select');
   });
 
-  resetBtn?.addEventListener('click', () => {
+  function resetAllFilters() {
     activeCategory = '全部';
     if (godTierCheckbox instanceof HTMLInputElement) godTierCheckbox.checked = false;
     if (promoCheckbox instanceof HTMLInputElement) promoCheckbox.checked = false;
@@ -459,7 +533,11 @@ const pageDescription =
     syncCategoryButtons();
     syncCategoryUrl();
     applyFiltersAndSort();
-  });
+    emitFilterEvent('reset_all');
+  }
+
+  resetBtn?.addEventListener('click', resetAllFilters);
+  toolbarResetBtn?.addEventListener('click', resetAllFilters);
 
   syncCategoryButtons();
   applyFiltersAndSort();
