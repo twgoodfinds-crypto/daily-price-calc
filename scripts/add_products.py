@@ -549,6 +549,36 @@ def normalize_parsed_product(
 
     god_tier_unit_price = round(max(0.0001, float(parsed.god_tier_unit_price)), 4)
 
+    category = parsed.category
+    if category == "其他日用品":
+        combined_title = f"{clean_brand} {clean_name}".lower()
+        is_bag_consumable = any(w in combined_title for w in ("垃圾袋", "清潔袋", "除臭專用袋", "尿布除臭"))
+        core_remaps = (
+            ("洗衣膠囊", ("洗衣膠囊", "洗衣球", "洗衣凝珠")),
+            ("紙尿褲", () if is_bag_consumable else ("紙尿褲", "拉拉褲", "好動褲", "尿布")),
+            ("濕紙巾", ("濕紙巾", "柔濕巾")),
+            ("衛生紙", ("衛生紙", "抽取面紙", "袖珍面紙")),
+            (
+                "清潔劑",
+                (
+                    "洗衣精",
+                    "洗衣粉",
+                    "洗碗精",
+                    "洗潔液",
+                    "洗潔精",
+                    "清潔劑",
+                    "潔廁",
+                    "除霉",
+                    "洗手乳",
+                    "洗手慕斯",
+                ),
+            ),
+        )
+        for core_cat, hints in core_remaps:
+            if any(h in combined_title for h in hints):
+                category = core_cat
+                break
+
     features = [feat.strip() for feat in parsed.features if feat.strip()][:3]
     while len(features) < 3:
         features.append("宅配整箱送到家，不用自己從賣場扛上樓")
@@ -563,7 +593,7 @@ def normalize_parsed_product(
 
     return {
         "slug": slug,
-        "category": parsed.category,
+        "category": category,
         "brand": clean_brand,
         "name": clean_name,
         "unit_name": parsed.unit_name.strip(),
@@ -651,7 +681,8 @@ def parse_product_with_gemini(
         "5. total_units 必須精確等於 pack_count * units_per_pack。\n"
         "6. regular_price 必須是合理高於 coupang_price 的一般通路原價。\n"
         "7. god_tier_unit_price 請依據台灣省錢社群對該類商品的歷史認知，推估合理且有參考價值的「神價門檻單價」（小數點後 3~4 位）。\n"
-        "8. features 與 editor_note 要寫實際買家會在意的細節或小缺點（例如：紙箱太大很佔位、無蓋款需裝濕巾盒、單包買單片較貴、大瓶很重不要自己扛等）；若原標題未寫明完整包數，請依售價合理推估並在 editor_note 提醒點進賣場確認選項包數。"
+        "8. features 與 editor_note 要寫實際買家會在意的細節或小缺點（例如：紙箱太大很佔位、無蓋款需裝濕巾盒、單包買單片較貴、大瓶很重不要自己扛等）；若原標題未寫明完整包數，請依售價合理推估並在 editor_note 提醒點進賣場確認選項包數。\n"
+        "9. 分類不得重疊混放：只要商品屬於「衛生紙、洗衣膠囊、濕紙巾、紙尿褲、清潔劑」，一律放入對應專屬分類，禁止重複歸進「其他日用品」；僅限廚房紙巾、菜瓜布、抹布、保鮮膜、密實袋、濾芯、暖暖包等其餘居家耗材才放入「其他日用品」。"
     )
 
     user_prompt = (
@@ -708,6 +739,47 @@ def upsert_product(
     return updated, "added"
 
 
+def _resolve_cli_tool(name: str) -> str | None:
+    """解析 npm / git 執行檔路徑，避免 Windows 工作排程環境 PATH 精簡時找不到工具。"""
+    found = shutil.which(name)
+    if found:
+        return found
+    if os.name == "nt":
+        candidates_map = {
+            "git": (
+                Path(r"C:\Program Files\Git\cmd\git.exe"),
+                Path(r"C:\Program Files\Git\bin\git.exe"),
+                Path(r"C:\Program Files (x86)\Git\cmd\git.exe"),
+                Path.home() / "AppData" / "Local" / "Programs" / "Git" / "cmd" / "git.exe",
+            ),
+            "npm": (
+                Path(r"C:\Program Files\nodejs\npm.cmd"),
+                Path(r"C:\Program Files (x86)\nodejs\npm.cmd"),
+                Path.home() / "AppData" / "Roaming" / "npm" / "npm.cmd",
+            ),
+        }
+        for candidate in candidates_map.get(name, ()):
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
+def _build_tool_env(*tool_paths: str | None) -> dict[str, str]:
+    """確保 npm / node / git 所在資料夾已注入 PATH，避免精簡執行環境找不到 node。"""
+    env = os.environ.copy()
+    extra_dirs: list[str] = []
+    for tool_path in tool_paths:
+        if not tool_path:
+            continue
+        parent = str(Path(tool_path).parent)
+        if parent and parent != "." and parent not in extra_dirs:
+            extra_dirs.append(parent)
+    if extra_dirs:
+        current_path = env.get("PATH", "")
+        env["PATH"] = os.pathsep.join([*extra_dirs, current_path]) if current_path else os.pathsep.join(extra_dirs)
+    return env
+
+
 def sync_and_deploy(
     project_root: Path = PROJECT_ROOT,
     *,
@@ -717,13 +789,16 @@ def sync_and_deploy(
     commit_message: str | None = None,
 ) -> int:
     """驗證 Astro 建置（npm run build），並可選擇執行 git add / commit / push。"""
+    npm_bin = _resolve_cli_tool("npm")
+    git_bin = _resolve_cli_tool("git")
+    cmd_env = _build_tool_env(npm_bin, git_bin)
+
     if run_build:
-        npm_bin = shutil.which("npm")
         if not npm_bin:
             print("❌ 找不到 npm 指令，無法執行 `npm run build`。請確認已安裝 Node.js 22+。")
             return 1
         print("\n🔨 正在執行 `npm run build` 驗證網站與 sitemap 建置...")
-        build_proc = subprocess.run([npm_bin, "run", "build"], cwd=project_root, check=False)
+        build_proc = subprocess.run([npm_bin, "run", "build"], cwd=project_root, env=cmd_env, check=False)
         if build_proc.returncode != 0:
             print("❌ `npm run build` 建置失敗，已中止 Git 推送流程。")
             return build_proc.returncode
@@ -737,7 +812,6 @@ def sync_and_deploy(
     if not should_git:
         return 0
 
-    git_bin = shutil.which("git")
     if not git_bin:
         print("❌ 找不到 git 指令，無法自動提交與推送。")
         return 1
@@ -745,8 +819,11 @@ def sync_and_deploy(
     status_proc = subprocess.run(
         [git_bin, "status", "--porcelain", "--", "src/data/products.json", "scripts/urls.txt"],
         cwd=project_root,
+        env=cmd_env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if status_proc.returncode != 0:
@@ -765,7 +842,7 @@ def sync_and_deploy(
         [git_bin, "push"],
     ):
         print(f"🚀 執行：{' '.join(cmd)}")
-        proc = subprocess.run(cmd, cwd=project_root, check=False)
+        proc = subprocess.run(cmd, cwd=project_root, env=cmd_env, check=False)
         if proc.returncode != 0:
             print(f"❌ 指令失敗：{' '.join(cmd)}")
             return proc.returncode
