@@ -767,6 +767,7 @@ def _resolve_cli_tool(name: str) -> str | None:
 def _build_tool_env(*tool_paths: str | None) -> dict[str, str]:
     """確保 npm / node / git 所在資料夾已注入 PATH，避免精簡執行環境找不到 node。"""
     env = os.environ.copy()
+    env.setdefault("ASTRO_TELEMETRY_DISABLED", "1")
     extra_dirs: list[str] = []
     for tool_path in tool_paths:
         if not tool_path:
