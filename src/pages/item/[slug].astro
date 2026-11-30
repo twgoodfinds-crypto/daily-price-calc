@@ -17,6 +17,7 @@ import {
   formatPercent,
   formatUnitPrice,
   getAllProductsWithMetrics,
+  getPeerSubGroup,
   sanitizeJsonLd,
   type ProductWithMetrics,
 } from '../../lib/pricing';
@@ -34,15 +35,20 @@ const godTierFormatted = formatUnitPrice(product.god_tier_unit_price);
 const savingsPercentFormatted = formatPercent(product.savingsPercent);
 const savingsAmountFormatted = formatCurrency(product.savingsAmount);
 
-const seoTitle = `${product.brand} ${product.name} 一${product.unit_name}多少錢？箱購單價與神價線實算`;
-const seoDescription = `${product.brand} ${product.name}（共 ${formatCurrency(product.total_units)} ${product.unit_name}）目前酷澎箱購價 NT$${formatCurrency(product.coupang_price)}，除下來每${product.unit_name}約 NT$${unitPriceFormatted}，比一般通路約省 ${savingsPercentFormatted}%。${
+const seoTitle = `${product.brand} ${product.name} 一${product.unit_name}多少錢？單價與好價線實算`;
+const seoDescription = `${product.brand} ${product.name}（共 ${formatCurrency(product.total_units)} ${product.unit_name}）目前酷澎賣場價 NT$${formatCurrency(product.coupang_price)}，除下來每${product.unit_name}約 NT$${unitPriceFormatted}，比一般通路約省 ${savingsPercentFormatted}%。${
   product.isGodTier
-    ? '已踩進囤貨神價線，想補貨可直接對比下單。'
-    : '常見神價線約 NT$' + godTierFormatted + '/' + product.unit_name + '，頁內附別網比價計算機與同類單價比較表。'
+    ? '已踩進囤貨好價線，想補貨可直接對比下單。'
+    : '常見好價基準約 NT$' + godTierFormatted + '/' + product.unit_name + '，頁內附別網比價計算機與同類單價比較表。'
 }`;
 
 const categoryPeers = allProducts
-  .filter((item) => item.category === product.category && item.unit_name === product.unit_name)
+  .filter(
+    (item) =>
+      item.category === product.category &&
+      item.unit_name === product.unit_name &&
+      getPeerSubGroup(item) === getPeerSubGroup(product),
+  )
   .sort((a, b) => a.unitPrice - b.unitPrice);
 
 const faqs = buildProductFaqs(product);
@@ -188,11 +194,13 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
               <strong>
                 {product.pack_count > 1
                   ? `${product.pack_count} 組 × ${product.units_per_pack} ${product.unit_name}`
-                  : `單件裝（${formatCurrency(product.units_per_pack)} ${product.unit_name}）`}
+                  : product.total_units === 1
+                    ? `單品 1 ${product.unit_name}`
+                    : `單件裝（${formatCurrency(product.units_per_pack)} ${product.unit_name}）`}
               </strong>
             </li>
             <li>
-              <span>整箱總數</span>
+              <span>{product.total_units === 1 ? '實算規格' : '總數量／容量'}</span>
               <strong>{formatCurrency(product.total_units)} {product.unit_name}</strong>
             </li>
             <li>
@@ -329,10 +337,10 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
   <!-- 同分類單價橫向比較表 -->
   <section class="section-card" aria-labelledby="compare-heading">
     <h2 id="compare-heading" class="section-heading">
-      同分類「{product.category}」箱購單價橫向比較表
+      同分類「{product.category}」同類單價橫向比較表
     </h2>
     <p class="section-desc">
-      依目前折算單價由低到高自動排序，點擊商品名稱可切換查看詳細規格與比價試算。
+      依目前折算單價由低到高自動排序（同品項同單位比價），點擊商品名稱可切換查看詳細規格與試算。
     </p>
 
     <div class="table-scroll">
@@ -341,8 +349,8 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
           <tr>
             <th>單價排名</th>
             <th>品牌與商品名稱</th>
-            <th>箱購總數</th>
-            <th>酷澎箱購價</th>
+            <th>總數量／容量</th>
+            <th>酷澎賣場價</th>
             <th>折算單價</th>
             <th>神價狀態</th>
             <th>較市價省</th>

@@ -1,20 +1,18 @@
 import rawProducts from '../data/products.json';
 
 export type Category =
-  | '衛生紙'
-  | '洗衣膠囊'
-  | '濕紙巾'
-  | '紙尿褲'
-  | '清潔劑'
-  | '其他日用品';
+  | '生活日用'
+  | '母嬰用品'
+  | '零食團購'
+  | '韓系美妝護髮'
+  | '保健與小家電';
 
 export const CATEGORIES: readonly Category[] = [
-  '衛生紙',
-  '洗衣膠囊',
-  '濕紙巾',
-  '紙尿褲',
-  '清潔劑',
-  '其他日用品',
+  '生活日用',
+  '母嬰用品',
+  '零食團購',
+  '韓系美妝護髮',
+  '保健與小家電',
 ];
 
 export interface Product {
@@ -164,56 +162,91 @@ export function buildProductFaqs(product: ProductWithMetrics): ProductFaqItem[] 
   };
 
   let q3: ProductFaqItem;
-  if (product.category === '衛生紙') {
+  if (product.category === '母嬰用品') {
     q3 = {
-      question: `這款衛生紙抽數跟紙質適合放房間還是廁所？箱購會不會佔空間？`,
+      question: `這款母嬰用品平均單價 ${unitPriceText} 元，一次囤整箱會不會過期或買錯規格？`,
       answer:
-        `${product.editor_note ? product.editor_note + ' ' : ''}` +
-        `買整箱（${product.pack_count} 包）雖然單${product.unit_name}比較省，但體積不小，小套房建議先確認衣櫃上方或床底放不放得下；另外它是「${product.best_for}」的常見選擇。`,
-    };
-  } else if (product.category === '洗衣膠囊') {
-    q3 = {
-      question: `洗衣膠囊算一顆 ${unitPriceText} 元，比買大桶洗衣精划算嗎？`,
-      answer:
-        `如果平常一次都洗一整籃衣服，一顆約 NT$${unitPriceText} 省去倒洗劑和洗量杯的麻煩其實很划算；但若常洗只有兩三件的小水量，單顆成本就會偏高。` +
-        `${product.editor_note ? product.editor_note : `這款特別合拍的是「${product.best_for}」。`}`,
-    };
-  } else if (product.category === '濕紙巾') {
-    q3 = {
-      question: `箱購 ${product.pack_count} 包濕紙巾用不完會乾掉嗎？有蓋跟補充包差在哪？`,
-      answer:
-        `未開封放在陰涼處通常放一年以上沒問題，重點是開封後封口貼紙要壓緊或直接放進濕巾盒。` +
-        `${product.editor_note ? product.editor_note : `這款比較適合「${product.best_for}」。`}`,
-    };
-  } else if (product.category === '紙尿褲') {
-    q3 = {
-      question: `這款紙尿褲一片 ${unitPriceText} 元，一次囤整箱怕寶寶長太快穿不下怎麼辦？`,
-      answer:
-        `寶寶正值換尺寸邊緣（例如接近體重上限）時，建議先買單包或一箱就好，別一次囤兩三箱以免後半箱勒腿漏尿。` +
+        `如果是紙尿褲且寶寶正值換尺寸邊緣（接近體重上限），建議先帶一箱就好；若是濕巾或寶寶米餅，記得確認保存期限與單箱入數。` +
         `${product.editor_note ? product.editor_note : `日常使用上適合「${product.best_for}」。`}`,
     };
-  } else if (product.category === '清潔劑') {
+  } else if (product.category === '零食團購') {
     q3 = {
-      question: `買大桶或補充包會不會太重難倒，或是放太久變質？`,
+      question: `這款零食箱購／分享包除下來一${product.unit_name} ${unitPriceText} 元，跟超商超市買差多少？`,
       answer:
-        `家裡用量大直接買大桶或箱裝單價最壓得下來，但大瓶裝真的滿沉的，建議宅配送到家順便自備小壓頭或分裝瓶才好倒。` +
-        `${product.editor_note ? product.editor_note : `日常使用上特別合拍「${product.best_for}」。`}`,
+        `整箱或量販分享包往往比單包門市零買省一截，很適合分放辦公室茶水間或追劇慢慢吃。` +
+        `${product.editor_note ? product.editor_note : `整體適合「${product.best_for}」。`}`,
     };
-  } else if (product.category === '其他日用品') {
+  } else if (product.category === '韓系美妝護髮') {
     q3 = {
-      question: `廚房紙巾或居家消耗品一次買這麼多組，收納跟消耗速度要注意什麼？`,
+      question: `在酷澎買韓系美妝護髮品比找代購划算嗎？效期與使用細節要注意什麼？`,
       answer:
-        `廚房消耗品單價差很多，整箱帶雖然每張壓得很低，但拆袋後記得避開瓦斯爐邊濕氣跟油煙，才不會後面幾捲泛黃受潮。` +
-        `${product.editor_note ? product.editor_note : `整體來說適合「${product.best_for}」。`}`,
+        `多數韓系熱銷精華、棉片與護髮品直接壓低了台灣代理或門市價差，平均每${product.unit_name}約 NT$${unitPriceText} 且到貨快；` +
+        `${product.editor_note ? product.editor_note : `適合「${product.best_for}」。`}`,
+    };
+  } else if (product.category === '保健與小家電') {
+    q3 = {
+      question:
+        product.unit_name === '台' || (product.unit_name === '個' && product.total_units === 1)
+          ? `這組千元內實用小家電實際省多少？租屋處或辦公室好用嗎？`
+          : `這組保健食品除下來一天／每${product.unit_name} ${unitPriceText} 元，值得固定補貨嗎？`,
+      answer:
+        product.unit_name === '台' || product.total_units === 1
+          ? `${product.editor_note ? product.editor_note + ' ' : ''}相較一般通路原價省約 ${savingsPercentText}%（少花 NT$${savingsAmountText}），整體合拍「${product.best_for}」。`
+          : `長期補充看單顆／單包成本最準，算下來每${product.unit_name}約 NT$${unitPriceText}；${product.editor_note ? product.editor_note : `整體適合「${product.best_for}」。`}`,
     };
   } else {
     q3 = {
-      question: `買這組之前有什麼要注意的地方？實際適合誰？`,
+      question: `這款生活日用品一次箱購划算嗎？存放跟補充要注意什麼？`,
       answer:
         `${product.editor_note ? product.editor_note + ' ' : ''}` +
-        `整體來看比較合拍「${product.best_for}」，下單前也建議對一下頁面顯示的實際組數與容量。`,
+        `整箱／大容量雖然能把每${product.unit_name}壓到 NT$${unitPriceText}，購買前建議確認家裡收納空間與實際入數；整體適合「${product.best_for}」。`,
     };
   }
 
   return [q1, q2, q3];
+}
+
+/**
+ * 同分類橫向比較時細分商品屬性，避免例如「衛生紙(抽)」跟「濕紙巾(抽)」、或「洗衣膠囊(顆)」跟「濾芯(顆)」混在一起排序。
+ */
+export function getPeerSubGroup(product: Product): string {
+  const text = `${product.brand} ${product.name}`.toLowerCase();
+  if (product.category === '生活日用') {
+    if (text.includes('濕巾') || text.includes('濕紙巾') || text.includes('柔濕巾')) return 'wipes';
+    if (text.includes('廚房紙巾') || text.includes('廚紙')) return 'kitchen_towel';
+    if (text.includes('衛生紙')) return 'tissue';
+    if (text.includes('洗衣球') || text.includes('洗衣膠囊') || text.includes('凝珠')) return 'laundry_pods';
+    if (text.includes('香香豆') || text.includes('香氛豆') || text.includes('芳香豆')) return 'scent_beads';
+    if (text.includes('濾芯') || text.includes('濾心')) return 'filter';
+    if (text.includes('洗衣精') || text.includes('洗碗') || text.includes('清潔') || text.includes('除霉')) return 'cleaner';
+    if (text.includes('洗手') || text.includes('沐浴') || text.includes('洗髮') || text.includes('洗潔')) return 'bath_wash';
+    if (text.includes('菜瓜布') || text.includes('海綿') || text.includes('抹布')) return 'scrub_cloth';
+    if (text.includes('保鮮膜') || text.includes('保鮮袋') || text.includes('密實袋') || text.includes('耐熱袋')) return 'food_wrap';
+    if (text.includes('垃圾袋') || text.includes('濾水網')) return 'trash_strainer';
+    return 'daily_other';
+  }
+  if (product.category === '母嬰用品') {
+    if (text.includes('尿布') || text.includes('拉拉褲') || text.includes('好動褲')) return 'diaper';
+    if (text.includes('濕巾') || text.includes('濕紙巾')) return 'baby_wipes';
+    if (text.includes('米餅') || text.includes('餅乾')) return 'baby_snack';
+    return 'baby_other';
+  }
+  if (product.category === '零食團購') {
+    if (text.includes('飲料') || text.includes('咖啡') || text.includes('茶') || text.includes('飲')) return 'drink';
+    return 'snack';
+  }
+  if (product.category === '韓系美妝護髮') {
+    if (text.includes('護髮') || text.includes('髮膜') || text.includes('洗髮') || text.includes('潤髮')) return 'hair_care';
+    if (text.includes('棉片')) return 'toner_pad';
+    if (text.includes('洗面') || text.includes('潔面') || text.includes('洗卸') || text.includes('洗顏')) return 'cleanser';
+    return 'skincare';
+  }
+  if (product.category === '保健與小家電') {
+    if (text.includes('壺') || text.includes('鍋') || text.includes('機') || text.includes('扇') || product.unit_name === '台') return 'appliance';
+    if (text.includes('魚油')) return 'fish_oil';
+    if (text.includes('益生菌')) return 'probiotics';
+    if (text.includes('葉黃素')) return 'lutein';
+    return 'supplement';
+  }
+  return product.unit_name;
 }

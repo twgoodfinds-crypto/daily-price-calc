@@ -20,26 +20,26 @@ for (const cat of CATEGORIES) {
   categoryCounts.set(cat, products.filter((item) => item.category === cat).length);
 }
 
-const CORE_CATEGORIES = ['衛生紙', '洗衣膠囊', '濕紙巾', '紙尿褲'] as const;
+const CORE_CATEGORIES = ['生活日用', '母嬰用品', '零食團購', '韓系美妝護髮', '保健與小家電'] as const;
 const visibleCategories = CATEGORIES.filter(
   (cat) => CORE_CATEGORIES.includes(cat as (typeof CORE_CATEGORIES)[number]) || (categoryCounts.get(cat) ?? 0) > 0,
 );
 
-const pageTitle = '日用品單抽／單顆真實單價試算｜酷澎箱購比價筆記';
+const pageTitle = '酷澎精選比價筆記｜日用・母嬰・零食・韓妝・保健單價試算';
 const pageDescription =
-  '別只看整箱總價！直接幫你把衛生紙、洗衣膠囊、濕紙巾、紙尿褲、清潔洗劑與廚房紙巾拆成每抽、每顆、每片與每毫升單價，對照台灣常見囤貨門檻，買前算一下就不怕買貴。';
+  '別只看賣場特價總額！幫你把酷澎熱銷生活日用、母嬰用品、零食團購、韓系美妝護髮與保健小家電拆成每抽、每顆、每包與每毫升單價，對照台灣省錢好價基準線再下單。';
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription} canonicalPath="/">
   <section class="editorial-hero">
     <div class="hero-main">
       <div class="hero-kicker-row">
-        <span class="hero-eyebrow">酷澎箱購實算價目誌</span>
-        <span class="hero-edition tabular-nums">TW HOUSEHOLD EDITION</span>
+        <span class="hero-eyebrow">酷澎熱銷實算價目誌</span>
+        <span class="hero-edition tabular-nums">5 MAJOR CATEGORIES · TW</span>
       </div>
-      <h1 class="hero-title">別只看整箱總價，<br class="hero-br" />先算過單抽單顆再下單</h1>
+      <h1 class="hero-title">別只看賣場特價，<br class="hero-br" />先算過單價再下單</h1>
       <p class="hero-subtitle">
-        賣場總愛寫「箱購特價」，但沒除以總張數跟容量根本看不出貴還是便宜。這裡直接把酷澎整箱日用品拆算成每抽、每顆、每片與每毫升實價，對照台灣省錢社群常蹲的好價基準線。
+        賣場總愛寫「箱購特價、組合現折」，但沒除以總張數、顆數跟容量根本看不出貴還是便宜。這裡精選 5 大熱銷分類，直接把酷澎商品拆算成每抽、每顆、每包與每毫升實價，對照省錢社群好價基準線不踩雷。
       </p>
     </div>
 
@@ -128,7 +128,7 @@ const pageDescription =
     <span id="sort-unit-hint" class="results-meta-note">單價均以酷澎頁顯金額除以總單位數計算</span>
   </div>
 
-  <section id="product-grid" class="product-grid" aria-label="箱購日用品單價清單">
+  <section id="product-grid" class="product-grid" aria-label="酷澎精選商品單價清單">
     {products.map((item, idx) => (
       <article
         class={`product-card ${item.isGodTier ? 'is-god-tier' : ''} ${item.hasActivePromo ? 'is-promo-active' : ''}`}
@@ -179,6 +179,10 @@ const pageDescription =
               {item.pack_count} 組 × {item.units_per_pack} {item.unit_name} · 共{' '}
               {formatCurrency(item.total_units)} {item.unit_name}
             </>
+          ) : item.total_units === 1 ? (
+            <>
+              單品 1 {item.unit_name}（實算組合現價）
+            </>
           ) : (
             <>
               單件裝 · 共 {formatCurrency(item.total_units)} {item.unit_name}
@@ -188,7 +192,11 @@ const pageDescription =
 
         <div class="unit-price-panel">
           <div class="unit-price-top">
-            <span class="unit-price-label">每{item.unit_name}折算單價</span>
+            <span class="unit-price-label">
+              {item.total_units === 1 && item.unit_name === '台'
+                ? '實算單台現價'
+                : `每${item.unit_name}折算單價`}
+            </span>
             <div class="unit-price-main tabular-nums">
               <span class="unit-price-currency">NT$</span>
               <span class="unit-price-value">{formatUnitPrice(item.unitPrice)}</span>

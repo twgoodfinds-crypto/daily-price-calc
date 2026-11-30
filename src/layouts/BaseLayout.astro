@@ -3,7 +3,7 @@ import '../styles/global.css';
 import AdSlot from '../components/AdSlot.astro';
 import { getAdsConfig, isValidAdsenseClient } from '../lib/ads';
 import { getAnalyticsConfig } from '../lib/analytics';
-import { CATEGORIES, getAllProductsWithMetrics } from '../lib/pricing';
+import { CATEGORIES } from '../lib/pricing';
 
 interface Props {
   title: string;
@@ -21,15 +21,7 @@ const {
   ogImage,
 } = Astro.props;
 
-const activeCounts = new Map<string, number>();
-for (const item of getAllProductsWithMetrics()) {
-  activeCounts.set(item.category, (activeCounts.get(item.category) ?? 0) + 1);
-}
-const navCategories = CATEGORIES.filter(
-  (cat) =>
-    ['衛生紙', '洗衣膠囊', '濕紙巾', '紙尿褲'].includes(cat) ||
-    (activeCounts.get(cat) ?? 0) > 0,
-);
+const navCategories = CATEGORIES;
 
 const siteBase = Astro.site ?? new URL('https://daily-price-calc.pages.dev');
 const canonicalURL = new URL(canonicalPath, siteBase).toString();
@@ -110,7 +102,7 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
         <a href="/" class="brand-link">
           <span class="brand-badge" aria-hidden="true">算</span>
           <span class="brand-text-wrap">
-            <span class="brand-name">日用品單價筆記</span>
+            <span class="brand-name">酷澎精選比價筆記</span>
             <span class="brand-tag">PRICE LEDGER · TW</span>
           </span>
         </a>
@@ -133,9 +125,9 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
     <footer class="site-footer">
       <div class="container footer-inner">
         <div>
-          <strong>日用品單抽／單顆真實單價試算筆記</strong>
+          <strong>酷澎熱銷精選真實單價試算筆記</strong>
           <div>
-            把台灣常見箱購日用品拆成單抽／單顆／單片來算，少踩「買大箱卻比較貴」的坑。實際結帳價依賣場當下為主；部分連結為酷澎聯盟行銷分潤連結，不影響您的購買價格。
+            把台灣常見酷澎熱銷生活日用、母嬰用品、零食團購、韓系美妝護髮與保健小家電拆成單抽／單顆／單包／單毫升來算，少踩「表面折扣卻買貴」的坑。實際結帳價依賣場當下為主；部分連結為酷澎聯盟行銷分潤連結，不影響您的購買價格。
           </div>
         </div>
         <div class="footer-links">

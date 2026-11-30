@@ -29,12 +29,11 @@ PRODUCTS_JSON_PATH = PROJECT_ROOT / "src" / "data" / "products.json"
 URL_MAP_PATH = Path(__file__).resolve().parent / ".url_map.json"
 
 ALLOWED_CATEGORIES = (
-    "衛生紙",
-    "洗衣膠囊",
-    "濕紙巾",
-    "紙尿褲",
-    "清潔劑",
-    "其他日用品",
+    "生活日用",
+    "母嬰用品",
+    "零食團購",
+    "韓系美妝護髮",
+    "保健與小家電",
 )
 
 TRACKING_QUERY_PARAMS = {
@@ -82,12 +81,11 @@ class ParsedProduct(BaseModel):
         description="全小寫英文連字號格式，包含品牌、關鍵型號與規格數字，例如 ariel-4d-laundry-pods-60"
     )
     category: Literal[
-        "衛生紙",
-        "洗衣膠囊",
-        "濕紙巾",
-        "紙尿褲",
-        "清潔劑",
-        "其他日用品",
+        "生活日用",
+        "母嬰用品",
+        "零食團購",
+        "韓系美妝護髮",
+        "保健與小家電",
     ] = Field(description="商品分類")
     brand: str = Field(description="品牌名稱（繁體中文或常見英文品牌，簡潔為主）")
     name: str = Field(
@@ -550,34 +548,37 @@ def normalize_parsed_product(
     god_tier_unit_price = round(max(0.0001, float(parsed.god_tier_unit_price)), 4)
 
     category = parsed.category
-    if category == "其他日用品":
-        combined_title = f"{clean_brand} {clean_name}".lower()
-        is_bag_consumable = any(w in combined_title for w in ("垃圾袋", "清潔袋", "除臭專用袋", "尿布除臭"))
-        core_remaps = (
-            ("洗衣膠囊", ("洗衣膠囊", "洗衣球", "洗衣凝珠")),
-            ("紙尿褲", () if is_bag_consumable else ("紙尿褲", "拉拉褲", "好動褲", "尿布")),
-            ("濕紙巾", ("濕紙巾", "柔濕巾")),
-            ("衛生紙", ("衛生紙", "抽取面紙", "袖珍面紙")),
-            (
-                "清潔劑",
-                (
-                    "洗衣精",
-                    "洗衣粉",
-                    "洗碗精",
-                    "洗潔液",
-                    "洗潔精",
-                    "清潔劑",
-                    "潔廁",
-                    "除霉",
-                    "洗手乳",
-                    "洗手慕斯",
-                ),
-            ),
-        )
-        for core_cat, hints in core_remaps:
-            if any(h in combined_title for h in hints):
-                category = core_cat
-                break
+    combined_title = f"{clean_brand} {clean_name}".lower()
+    is_bag_consumable = any(
+        w in combined_title for w in ("垃圾袋", "清潔袋", "除臭專用袋", "尿布除臭")
+    )
+    if is_bag_consumable:
+        category = "生活日用"
+    elif any(
+        w in combined_title
+        for w in ("寶寶米餅", "嬰兒米餅", "紙尿褲", "拉拉褲", "好動褲", "尿布", "嬰兒濕巾", "奶瓶蔬果洗潔")
+    ):
+        category = "母嬰用品"
+    elif any(
+        w in combined_title
+        for w in ("洗面乳", "潔面乳", "精華液", "安瓶", "淨膚棉片", "爽膚棉片", "棉片", "護髮", "髮膜", "護髮油", "護髮素", "洗髮")
+    ):
+        category = "韓系美妝護髮"
+    elif any(
+        w in combined_title
+        for w in ("魚油", "益生菌", "葉黃素", "維他命", "維生素", "膠原蛋白", "養生壺", "美食鍋", "快煮鍋", "電煮鍋")
+    ):
+        category = "保健與小家電"
+    elif any(
+        w in combined_title
+        for w in ("小泡芙", "波的多", "洋芋片", "樂事", "餅乾", "分享包")
+    ):
+        category = "零食團購"
+    elif any(
+        w in combined_title
+        for w in ("衛生紙", "抽取面紙", "袖珍面紙", "洗衣膠囊", "洗衣球", "洗衣凝珠", "香香豆", "芳香豆", "洗衣精", "洗碗精")
+    ):
+        category = "生活日用"
 
     features = [feat.strip() for feat in parsed.features if feat.strip()][:3]
     while len(features) < 3:
@@ -677,12 +678,17 @@ def parse_product_with_gemini(
         "1. 全部文字欄位使用台灣繁體中文口語，禁止出現「CP值高、高性價比、超實用、必買、激推、品質安心有保障、滿足各種需求、打造舒適生活」等 AI 廣告腔調。\n"
         "2. slug 僅能使用小寫英文字母、數字與連字號（-），須包含品牌、關鍵型號與規格數字。\n"
         "3. name 欄位不可重複包含 brand 品牌名稱（例如 brand 填「倍潔雅」時，name 直接寫「抽取式衛生紙 (150抽×60包)」）。\n"
-        "4. category 只能是「衛生紙、洗衣膠囊、濕紙巾、紙尿褲、清潔劑、其他日用品」其中之一。\n"
+        "4. category 只能是「生活日用、母嬰用品、零食團購、韓系美妝護髮、保健與小家電」其中之一：\n"
+        "   - 生活日用：衛生紙、洗衣球/洗衣精、香香豆、沐浴乳、洗碗精、濕紙巾、廚房紙巾、垃圾袋、保鮮袋等居家消耗品。\n"
+        "   - 母嬰用品：麗貝樂/大王/幫寶適/妙而舒等紙尿褲、嬰兒專用濕巾、寶寶米餅、奶瓶蔬果洗潔液（注意：尿布除臭垃圾袋歸「生活日用」）。\n"
+        "   - 零食團購：義美小泡芙、華元波的多、樂事洋芋片、餅乾分享包、沖泡飲品/茶飲等辦公室團購零食。\n"
+        "   - 韓系美妝護髮：韓國精華液、淨膚/爽膚棉片、茶樹洗面乳、沙龍護髮品/髮膜/護髮油、韓系清潔保養。\n"
+        "   - 保健與小家電：魚油、益生菌、葉黃素、膠原蛋白等保健食品，以及千元上下養生壺、美食鍋、快煮鍋等小家電。\n"
         "5. total_units 必須精確等於 pack_count * units_per_pack。\n"
         "6. regular_price 必須是合理高於 coupang_price 的一般通路原價。\n"
         "7. god_tier_unit_price 請依據台灣省錢社群對該類商品的歷史認知，推估合理且有參考價值的「神價門檻單價」（小數點後 3~4 位）。\n"
-        "8. features 與 editor_note 要寫實際買家會在意的細節或小缺點（例如：紙箱太大很佔位、無蓋款需裝濕巾盒、單包買單片較貴、大瓶很重不要自己扛等）；若原標題未寫明完整包數，請依售價合理推估並在 editor_note 提醒點進賣場確認選項包數。\n"
-        "9. 分類不得重疊混放：只要商品屬於「衛生紙、洗衣膠囊、濕紙巾、紙尿褲、清潔劑」，一律放入對應專屬分類，禁止重複歸進「其他日用品」；僅限廚房紙巾、菜瓜布、抹布、保鮮膜、密實袋、濾芯、暖暖包等其餘居家耗材才放入「其他日用品」。"
+        "8. features 與 editor_note 要寫實際買家會在意的細節或小缺點（例如：紙箱太大很佔位、無蓋款需裝濕巾盒、單包買單片較貴、小家電留意容量與保固等）；若原標題未寫明完整包數或容量，請依售價合理推估並在 editor_note 提醒點進賣場確認規格選項。\n"
+        "9. 單位與數量換算規範：衛生紙/濕紙巾用「抽」或「張」，紙尿褲用「片」，洗衣球/保健膠囊用「顆」或「粒」，零食分享包/益生菌條裝/茶包用「包」或「條」或「入」，精華液/洗沐護髮/清潔液用「毫升」或「g」或「片」(棉片)，養生壺/美食鍋等單品小家電則設 pack_count=1、units_per_pack=1、total_units=1、unit_name='台'。"
     )
 
     user_prompt = (

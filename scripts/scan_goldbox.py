@@ -12,14 +12,18 @@ sys.path.insert(0, str(PROJECT_ROOT))
 import scripts.update_prices as u  # noqa: E402
 
 HOUSEHOLD_KEYWORDS = (
+    # 生活日用
     "衛生紙",
     "紙巾",
     "濕巾",
     "濕紙巾",
     "洗衣",
+    "香香豆",
+    "芳香豆",
     "洗碗",
     "洗潔",
     "清潔",
+    "沐浴",
     "保鮮膜",
     "密實袋",
     "耐熱袋",
@@ -27,14 +31,33 @@ HOUSEHOLD_KEYWORDS = (
     "抹布",
     "濾芯",
     "濾網",
-    "紙尿褲",
-    "尿布",
     "暖暖包",
     "垃圾袋",
     "清潔袋",
-    "貓砂",
-    "掃把",
-    "紙杯",
+    # 母嬰用品
+    "紙尿褲",
+    "拉拉褲",
+    "尿布",
+    "寶寶米餅",
+    "嬰兒米餅",
+    # 零食團購
+    "小泡芙",
+    "波的多",
+    "洋芋片",
+    "餅乾",
+    "分享包",
+    # 韓系美妝護髮
+    "精華液",
+    "棉片",
+    "洗面乳",
+    "護髮",
+    "髮膜",
+    # 保健與小家電
+    "魚油",
+    "益生菌",
+    "葉黃素",
+    "養生壺",
+    "美食鍋",
 )
 
 
@@ -88,8 +111,10 @@ def main() -> int:
             )
 
     print(
-        "\n💡 若要把今日 Goldbox 居家特賣新品一次轉短網址並匯入（需已設定 GEMINI_API_KEY）：\n"
-        "   python ..\\Coupang_Affiliate\\sync_daily_price_calc.py --mode goldbox --limit 10"
+        "\n💡 若要把今日 Goldbox 各類精選新品一次轉短網址並匯入（需已設定 GEMINI_API_KEY）：\n"
+        "   python ..\\Coupang_Affiliate\\sync_daily_price_calc.py --mode goldbox --only-new --limit 10\n"
+        "   或依 5 大分類自動補充未收錄熱銷品：\n"
+        "   python ..\\Coupang_Affiliate\\sync_daily_price_calc.py --mode discover --only-new --limit 5 --deploy"
     )
     return 0
 
