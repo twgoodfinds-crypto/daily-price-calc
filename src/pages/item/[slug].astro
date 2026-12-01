@@ -15,6 +15,7 @@ import {
   buildProductFaqs,
   formatCurrency,
   formatPercent,
+  formatProductSnapshotTime,
   formatUnitPrice,
   getAllProductsWithMetrics,
   getCalcPresets,
@@ -22,6 +23,7 @@ import {
   getPeerSubGroup,
   getPriceTierVerdict,
   getRecommendedAlternatives,
+  getTaipeiSnapshotTimestamp,
   getValueGapTags,
   sanitizeJsonLd,
   type ProductWithMetrics,
@@ -45,6 +47,10 @@ const regularUnitPriceFormatted = formatUnitPrice(product.regularUnitPrice);
 const godTierFormatted = formatUnitPrice(product.god_tier_unit_price);
 const savingsPercentFormatted = formatPercent(product.savingsPercent);
 const savingsAmountFormatted = formatCurrency(product.savingsAmount);
+const itemSnapshotTime = formatProductSnapshotTime(
+  product.updated_at,
+  getTaipeiSnapshotTimestamp(),
+);
 
 const seoTitle =
   displayMode === 'value_gap'
@@ -124,7 +130,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
             <span class="badge badge-tier-god">✓ 達神價門檻 · 🟢 閉眼囤貨</span>
           ) : (
             <span class={`badge ${tierVerdict.badgeClass} tabular-nums`}>
-              {tierVerdict.icon} {tierVerdict.shortLabel}（基準 ≤ NT${godTierFormatted}/{product.unit_name}）
+              {tierVerdict.icon} {tierVerdict.shortLabel}（量販均價約 NT${regularUnitPriceFormatted}/{product.unit_name}，省 {Math.round(product.savingsPercent)}%）
             </span>
           )}
         </div>
@@ -190,9 +196,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
                 <span class="unit-price-unit">/{product.unit_name}</span>
               </div>
               <div class="metric-sub tabular-nums">
-                {displayMode === 'supplement'
-                  ? `日常 1${product.unit_name} 約 NT$${unitPriceFormatted} · 好價 ≤ NT$${godTierFormatted}`
-                  : `神價門檻 ≤ NT$ ${godTierFormatted}/${product.unit_name}`}
+                量販均價約 NT$ {regularUnitPriceFormatted}/{product.unit_name}（省 {Math.round(product.savingsPercent)}%）
               </div>
             </div>
 
@@ -286,8 +290,8 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
               <span class="regular-price-strike">NT$ {formatCurrency(product.regular_price)}</span>
             </li>
             <li>
-              <span>價格快照日期</span>
-              <span>{product.updated_at}</span>
+              <span>最新價格快照</span>
+              <span class="tabular-nums">{itemSnapshotTime}</span>
             </li>
           </ul>
 
@@ -308,8 +312,25 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
             去酷澎看最新售價 →
           </a>
 
+          <button
+            type="button"
+            class="btn-share-copy btn-share-copy--detail"
+            data-share-copy
+            data-placement="item_detail"
+            data-item-slug={product.slug}
+            data-item-name={`${product.brand} ${product.name}`}
+            data-item-category={product.category}
+            data-item-price={formatCurrency(product.coupang_price)}
+            data-item-unit-price={unitPriceFormatted}
+            data-item-unit-name={product.unit_name}
+            data-item-savings-pct={String(Math.round(product.savingsPercent))}
+            aria-label={`複製 ${product.brand} ${product.name} 的 LINE 分享快報`}
+          >
+            📋 複製分享（LINE 快報）
+          </button>
+
           <p class="offer-note">
-            小提醒：賣場價格跟折價券常浮動，點過去先確認賣場選單裡的實際包數／瓶數，再拿下面計算機對一次最保險。
+            🛡️ 官方直連說明：點擊按鈕將直接前往 Coupang 酷澎台灣官方頁面結帳，不額外收取任何費用。售價與折價券請以官方頁面當下顯示為準。
           </p>
         </div>
       </aside>

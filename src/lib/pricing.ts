@@ -54,6 +54,35 @@ function getTaipeiTodayIso(): string {
   return taipeiNow.toISOString().slice(0, 10);
 }
 
+/**
+ * 取得台灣時區（UTC+8）最新價格同步快照時間（格式：YYYY/MM/DD HH:mm）。
+ */
+export function getTaipeiSnapshotTimestamp(date: Date = new Date()): string {
+  const taipei = new Date(date.getTime() + 8 * 60 * 60 * 1000);
+  const yyyy = taipei.getUTCFullYear();
+  const mm = String(taipei.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(taipei.getUTCDate()).padStart(2, '0');
+  const hh = String(taipei.getUTCHours()).padStart(2, '0');
+  const min = String(taipei.getUTCMinutes()).padStart(2, '0');
+  return `${yyyy}/${mm}/${dd} ${hh}:${min}`;
+}
+
+/**
+ * 將商品 updated_at 或全站同步時間統一格式化為 YYYY/MM/DD HH:mm。
+ */
+export function formatProductSnapshotTime(
+  updatedAt: string | undefined,
+  latestSyncSnapshot: string = getTaipeiSnapshotTimestamp(),
+): string {
+  if (!updatedAt) return latestSyncSnapshot;
+  const trimmed = updatedAt.trim();
+  const fullMatch = trimmed.match(/^(\d{4})[-/](\d{2})[-/](\d{2})[T\s](\d{2}):(\d{2})/);
+  if (fullMatch) {
+    return `${fullMatch[1]}/${fullMatch[2]}/${fullMatch[3]} ${fullMatch[4]}:${fullMatch[5]}`;
+  }
+  return latestSyncSnapshot;
+}
+
 export function computeProductMetrics(product: Product): ProductWithMetrics {
   const unitPrice = product.coupang_price / product.total_units;
   const regularUnitPrice = product.regular_price / product.total_units;

@@ -6,18 +6,28 @@ import {
   CATEGORIES,
   formatCurrency,
   formatPercent,
+  formatProductSnapshotTime,
   formatUnitPrice,
   getAllProductsWithMetrics,
   getCategoryDisplayMode,
   getPriceTierVerdict,
-  getSavingsHighlight,
+  getTaipeiSnapshotTimestamp,
   getValueGapTags,
 } from '../lib/pricing';
 
 const products = getAllProductsWithMetrics();
+const latestSnapshotTime = getTaipeiSnapshotTimestamp();
+const rawThreadsUrl =
+  (typeof process !== 'undefined' && process.env && process.env.PUBLIC_THREADS_URL) ||
+  import.meta.env.PUBLIC_THREADS_URL ||
+  '';
+const threadsUrl = rawThreadsUrl.trim() || 'https://www.threads.net/@twgoodfinds';
 const godTierCount = products.filter((item) => item.isGodTier).length;
 const promoCount = products.filter((item) => item.hasActivePromo).length;
 const maxDiscount = Math.max(...products.map((item) => item.savingsPercent));
+const top3Deals = [...products]
+  .sort((a, b) => b.savingsPercent - a.savingsPercent)
+  .slice(0, 3);
 
 const categoryCounts = new Map<string, number>();
 for (const cat of CATEGORIES) {
@@ -38,36 +48,61 @@ const pageDescription =
   <section class="editorial-hero">
     <div class="hero-main">
       <div class="hero-kicker-row">
-        <span class="hero-eyebrow">酷澎熱銷實算價目誌</span>
-        <span class="hero-edition tabular-nums">5 MAJOR CATEGORIES · TW</span>
+        <span class="hero-eyebrow">台灣二寶媽實算資料庫</span>
+        <span class="hero-sync-badge">每日定時同步酷澎官方價格</span>
+        <a
+          href={threadsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hero-threads-link"
+        >
+          官方 Threads ↗
+        </a>
       </div>
       <h1 class="hero-title">別只看賣場特價，<br class="hero-br" />先算過單價再下單</h1>
       <p class="hero-subtitle">
-        賣場總愛寫「箱購特價、組合現折」，但沒除以總張數、顆數跟容量根本看不出貴還是便宜。這裡精選 5 大熱銷分類，直接把酷澎商品拆算成每抽、每顆、每包與每毫升實價，對照省錢社群好價基準線不踩雷。
+        賣場總愛寫「箱購特價、組合現折」，但沒除以總張數、顆數跟容量根本看不出貴還是便宜。這裡精選 5 大熱銷分類，直接把酷澎商品拆算成每抽、每顆、每包與每毫升實價，對照量販均價不踩雷。
       </p>
     </div>
 
     <aside class="hero-ledger" aria-label="站內統計摘要">
       <div class="ledger-head">
-        <span>PRICE INDEX SUMMARY</span>
-        <span>每日換算</span>
+        <span>最新價格快照</span>
+        <span class="tabular-nums">{latestSnapshotTime}</span>
       </div>
       <div class="ledger-rows">
         <div class="ledger-row">
-          <span class="ledger-label">收錄實算品項</span>
+          <span class="ledger-label">收錄實算</span>
           <strong class="ledger-val tabular-nums">{products.length} 項</strong>
         </div>
         <div class="ledger-row">
-          <span class="ledger-label">已壓過神價門檻</span>
+          <span class="ledger-label">達神價門檻</span>
           <strong class="ledger-val is-god tabular-nums">{godTierCount} 項</strong>
         </div>
         <div class="ledger-row">
-          <span class="ledger-label">最高帳面價差</span>
+          <span class="ledger-label">最高省幅</span>
           <strong class="ledger-val is-save tabular-nums">{formatPercent(maxDiscount)}%</strong>
         </div>
       </div>
       <p class="ledger-foot">點進任一品項頁，皆附「別網比價計算機」可直接輸入全聯／momo 價格換算。</p>
     </aside>
+  </section>
+
+  <section class="top-deals-strip" aria-label="本週最省前 3 名快速入口">
+    <span class="top-deals-label">🔥 本週最省 TOP 3</span>
+    <div class="top-deals-pills">
+      {top3Deals.map((deal, rankIdx) => (
+        <a
+          href={`/item/${deal.slug}`}
+          class="top-deal-pill"
+          aria-label={`第 ${rankIdx + 1} 名：${deal.brand} ${deal.name}，較量販省 ${Math.round(deal.savingsPercent)}%`}
+        >
+          <span class="top-deal-rank tabular-nums">#{rankIdx + 1}</span>
+          <span class="top-deal-name">{deal.brand} {deal.name}</span>
+          <span class="top-deal-save tabular-nums">省 {Math.round(deal.savingsPercent)}%</span>
+        </a>
+      ))}
+    </div>
   </section>
 
   <section class="toolbar" aria-label="商品篩選與排序">
@@ -146,8 +181,8 @@ const pageDescription =
     {products.map((item, idx) => {
       const displayMode = getCategoryDisplayMode(item);
       const tier = getPriceTierVerdict(item.unitPrice, item.god_tier_unit_price);
-      const highlight = getSavingsHighlight(item);
       const valueTags = displayMode === 'value_gap' ? getValueGapTags(item) : [];
+      const itemSnapshotTime = formatProductSnapshotTime(item.updated_at, latestSnapshotTime);
 
       return (
         <article
@@ -166,7 +201,6 @@ const pageDescription =
         >
           <div class="card-header">
             <div class="card-header-left">
-              <span class="card-seq tabular-nums">No.{String(idx + 1).padStart(2, '0')}</span>
               <span class="badge badge-category">{item.category}</span>
               {item.hasActivePromo && <span class="badge badge-promo">{item.promo_tag}</span>}
             </div>
@@ -246,28 +280,12 @@ const pageDescription =
                 </div>
               </div>
               <div class="threshold-inline tabular-nums">
-                {displayMode === 'supplement' ? (
-                  <>
-                    <span class="supplement-daily-note">
-                      好價基準 ≤ NT$ {formatUnitPrice(item.god_tier_unit_price)}/{item.unit_name}
-                    </span>
-                    <span class={item.isGodTier ? 'delta-pass' : 'delta-over'}>
-                      {item.isGodTier ? '✓ 達好價線' : '▲ 日常參考'}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span>神價門檻 ≤ NT$ {formatUnitPrice(item.god_tier_unit_price)}/{item.unit_name}</span>
-                    <span class={item.isGodTier ? 'delta-pass' : 'delta-over'}>
-                      {item.isGodTier ? '✓ 閉眼囤' : tier.key === 'fair' ? '▲ 合理價' : '! 偏貴'}
-                    </span>
-                  </>
-                )}
+                <span>
+                  量販均價約 NT$ {formatUnitPrice(item.regularUnitPrice)}/{item.unit_name}（省 {Math.round(item.savingsPercent)}%）
+                </span>
               </div>
             </div>
           )}
-
-          <p class="savings-highlight-line tabular-nums">{highlight}</p>
 
           <div class="price-row tabular-nums">
             <div class="coupang-price-line">
@@ -279,6 +297,10 @@ const pageDescription =
               )}
             </div>
             <span class="badge badge-save">-{formatPercent(item.savingsPercent)}%</span>
+          </div>
+
+          <div class="card-snapshot-line tabular-nums">
+            最新價格快照：{itemSnapshotTime}
           </div>
 
           <div class="card-actions">
@@ -301,11 +323,27 @@ const pageDescription =
             </a>
             <a
               href={`/item/${item.slug}`}
-              class="btn btn-secondary"
+              class="btn btn-card-aux"
               aria-label={`開啟 ${item.brand} ${item.name} 詳細試算與比價`}
             >
               詳細試算
             </a>
+            <button
+              type="button"
+              class="btn-share-copy"
+              data-share-copy
+              data-placement="home_card"
+              data-item-slug={item.slug}
+              data-item-name={`${item.brand} ${item.name}`}
+              data-item-category={item.category}
+              data-item-price={formatCurrency(item.coupang_price)}
+              data-item-unit-price={formatUnitPrice(item.unitPrice)}
+              data-item-unit-name={item.unit_name}
+              data-item-savings-pct={String(Math.round(item.savingsPercent))}
+              aria-label={`複製 ${item.brand} ${item.name} 的 LINE 分享快報`}
+            >
+              📋 複製分享
+            </button>
           </div>
         </article>
       );

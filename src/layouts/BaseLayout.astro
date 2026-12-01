@@ -27,6 +27,11 @@ const navCategories = CATEGORIES;
 
 const siteBase = Astro.site ?? new URL('https://daily-price-calc.pages.dev');
 const canonicalURL = new URL(canonicalPath, siteBase).toString();
+const rawThreadsUrl =
+  (typeof process !== 'undefined' && process.env && process.env.PUBLIC_THREADS_URL) ||
+  import.meta.env.PUBLIC_THREADS_URL ||
+  '';
+const threadsUrl = rawThreadsUrl.trim() || 'https://www.threads.net/@twgoodfinds';
 const adsConfig = getAdsConfig();
 const shouldLoadAdsenseScript =
   adsConfig.enabled &&
@@ -106,15 +111,26 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
           <span class="brand-badge" aria-hidden="true">算</span>
           <span class="brand-text-wrap">
             <span class="brand-name">酷澎精選比價筆記</span>
-            <span class="brand-tag">PRICE LEDGER · TW</span>
+            <span class="brand-tag">台灣二寶媽實算資料庫 · 每日定時同步酷澎官方價格</span>
           </span>
         </a>
-        <nav class="header-nav" aria-label="主要分類導覽">
-          <a href="/">全部品項</a>
-          {navCategories.map((cat) => (
-            <a href={`/?category=${encodeURIComponent(cat)}`}>{cat}</a>
-          ))}
-        </nav>
+        <div class="header-actions">
+          <nav class="header-nav" aria-label="主要分類導覽">
+            <a href="/">全部品項</a>
+            {navCategories.map((cat) => (
+              <a href={`/?category=${encodeURIComponent(cat)}`}>{cat}</a>
+            ))}
+          </nav>
+          <a
+            href={threadsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="header-threads-link"
+            aria-label="追蹤官方 Threads 帳號（另開新視窗）"
+          >
+            <span>官方 Threads ↗</span>
+          </a>
+        </div>
       </div>
     </header>
 
@@ -126,17 +142,29 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
     </main>
 
     <footer class="site-footer">
-      <div class="container footer-inner">
-        <div>
-          <strong>酷澎熱銷精選真實單價試算筆記</strong>
-          <div>
-            把台灣常見酷澎熱銷生活日用、母嬰用品、零食團購、韓系美妝護髮與保健小家電拆成單抽／單顆／單包／單毫升來算，少踩「表面折扣卻買貴」的坑。實際結帳價依賣場當下為主；部分連結為酷澎聯盟行銷分潤連結，不影響您的購買價格。
+      <div class="container footer-stack">
+        <div class="footer-inner">
+          <div class="footer-identity">
+            <strong>酷澎精選比價筆記｜台灣二寶媽實算資料庫 · 每日定時同步酷澎官方價格</strong>
+            <p class="footer-desc">
+              把台灣家庭常買的生活日用、母嬰用品、零食團購、韓系美妝護髮與保健小家電拆成單抽／單顆／單包／單毫升實算，少踩「表面箱購折扣卻買貴」的坑。歡迎追蹤官方 Threads 鎖定每日降價快報。
+            </p>
+          </div>
+          <div class="footer-links">
+            <a href={threadsUrl} target="_blank" rel="noopener noreferrer" class="footer-threads-btn">
+              追蹤官方 Threads ↗
+            </a>
+            <a href="/">首頁總覽</a>
+            <a href="/sitemap-index.xml">網站地圖</a>
           </div>
         </div>
-        <div class="footer-links">
-          <a href="/">首頁總覽</a>
-          <a href="/sitemap-index.xml">網站地圖</a>
-        </div>
+
+        <section class="footer-disclaimer" aria-label="聯盟行銷與價格聲明">
+          <div class="footer-disclaimer-title">🛡️ 聯盟行銷與價格聲明</div>
+          <p class="footer-disclaimer-text">
+            本站為 Coupang 酷澎合作夥伴（Coupang Partners），站內所有購買按鈕與連結皆直接導向 Coupang 酷澎台灣官方頁面結帳出貨，絕不向消費者額外收取任何費用，亦不影響您享有的官方折扣。頁面所顯示之售價與折數為系統定時同步之「價格快照」參考，實際結帳金額、折價券與庫存請以酷澎官方頁面當下顯示為準。
+          </p>
+        </section>
       </div>
     </footer>
 
@@ -160,6 +188,61 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
         document.addEventListener('click', function (event) {
           var target = event.target;
           if (!(target instanceof Element)) return;
+
+          var shareBtn = target.closest('[data-share-copy]');
+          if (shareBtn instanceof HTMLButtonElement) {
+            var itemName = shareBtn.dataset.itemName || '';
+            var itemSlug = shareBtn.dataset.itemSlug || '';
+            var itemCategory = shareBtn.dataset.itemCategory || '';
+            var coupangPrice = shareBtn.dataset.itemPrice || '';
+            var unitPrice = shareBtn.dataset.itemUnitPrice || '';
+            var unitName = shareBtn.dataset.itemUnitName || '';
+            var savingsPct = shareBtn.dataset.itemSavingsPct || '';
+            var placement = shareBtn.dataset.placement || 'unknown';
+            var shareUrl = window.location.origin + '/item/' + itemSlug;
+
+            var lines = [
+              '🔥 精算快報｜' + itemName,
+              '💰 酷澎現價：NT$' + coupangPrice + '（較量販省 ' + savingsPct + '%）',
+              '🧮 實算單價：每' + unitName + '只要 NT$' + unitPrice,
+              '👉 完整比價試算：' + shareUrl
+            ];
+            var shareText = lines.join('\n');
+
+            function showCopiedFeedback() {
+              if (!shareBtn.dataset.originalLabel) {
+                shareBtn.dataset.originalLabel = shareBtn.textContent || '複製分享';
+              }
+              shareBtn.textContent = '✓ 已複製，快貼給親友！';
+              shareBtn.classList.add('is-copied');
+              window.clearTimeout(Number(shareBtn.dataset.copyTimer || 0));
+              var timerId = window.setTimeout(function () {
+                shareBtn.textContent = shareBtn.dataset.originalLabel || '複製分享';
+                shareBtn.classList.remove('is-copied');
+              }, 2200);
+              shareBtn.dataset.copyTimer = String(timerId);
+            }
+
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              navigator.clipboard.writeText(shareText).then(showCopiedFeedback).catch(function () {
+                fallbackCopy(shareText, showCopiedFeedback);
+              });
+            } else {
+              fallbackCopy(shareText, showCopiedFeedback);
+            }
+
+            trackSiteEvent('share_copy', {
+              item_slug: itemSlug,
+              item_name: itemName,
+              item_category: itemCategory,
+              placement: placement,
+              currency: 'TWD',
+              value: Number(String(coupangPrice).replace(/,/g, '')) || 0,
+              unit_price: Number(unitPrice) || 0,
+            });
+            return;
+          }
+
           var link = target.closest('[data-track-affiliate]');
           if (!(link instanceof HTMLAnchorElement)) return;
 
@@ -176,6 +259,25 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
             transport_type: 'beacon',
           });
         });
+
+        function fallbackCopy(text, onDone) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            onDone();
+          } catch (err) {
+            if (typeof console !== 'undefined' && console.warn) {
+              console.warn('Copy failed', err);
+            }
+          }
+        }
 
         var viewEl = document.querySelector('[data-track-view-item]');
         if (viewEl instanceof HTMLElement) {
