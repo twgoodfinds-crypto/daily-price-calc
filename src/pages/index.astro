@@ -218,6 +218,11 @@ const pageDescription =
         <div id="sidebar-subcat-list" class="sidebar-btn-list" role="group" aria-label="相關細項"></div>
       </div>
 
+      <div id="sidebar-budget-group" class="sidebar-group" hidden>
+        <div class="sidebar-group-label">預算區間</div>
+        <div id="sidebar-budget-list" class="sidebar-btn-list" role="group" aria-label="聖誕禮物預算區間"></div>
+      </div>
+
       <div id="sidebar-brand-group" class="sidebar-group">
         <div class="sidebar-group-label">品牌篩選</div>
         <div id="sidebar-brand-list" class="sidebar-btn-list" role="group" aria-label="精選品牌"></div>
@@ -352,6 +357,8 @@ const pageDescription =
   const sidebarSubcatList = document.getElementById('sidebar-subcat-list');
   const sidebarBrandGroup = document.getElementById('sidebar-brand-group');
   const sidebarBrandList = document.getElementById('sidebar-brand-list');
+  const sidebarBudgetGroup = document.getElementById('sidebar-budget-group');
+  const sidebarBudgetList = document.getElementById('sidebar-budget-list');
   const mobileSubfilterBar = document.getElementById('mobile-subfilter-bar');
   const grid = document.getElementById('product-grid');
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.product-card'));
@@ -366,6 +373,29 @@ const pageDescription =
   let activeSubcat = '';
   let activeBrand = '';
   let activeSortMode = 'god-first';
+  let activeBudget = '';
+  const BUDGET_TIERS = [
+    { id: 'under-300', label: '$300 以下' },
+    { id: '300-500', label: '$300–500' },
+    { id: '500-1000', label: '$500–1000' },
+    { id: 'over-1000', label: '$1000 以上' },
+  ];
+
+  function matchesBudgetTier(price: number, tierId: string): boolean {
+    if (!tierId) return true;
+    if (tierId === 'under-300') return price < 300;
+    if (tierId === '300-500') return price >= 300 && price <= 500;
+    if (tierId === '500-1000') return price > 500 && price <= 1000;
+    if (tierId === 'over-1000') return price > 1000;
+    return true;
+  }
+
+  function handleBudgetSelect(tierId: string) {
+    activeBudget = activeBudget === tierId ? '' : tierId;
+    syncSubfilterSelectionUI();
+    applyFiltersAndSort();
+    emitFilterEvent('budget_select');
+  }
 
   const params = new URLSearchParams(window.location.search);
   const queryCategory = params.get('category');
@@ -440,16 +470,17 @@ const pageDescription =
   }
 
   function clearSubfilters() {
-    if (!activeSubcat && !activeBrand) return;
+    if (!activeSubcat && !activeBrand && !activeBudget) return;
     activeSubcat = '';
     activeBrand = '';
+    activeBudget = '';
     syncSubfilterSelectionUI();
     applyFiltersAndSort();
     emitFilterEvent('subfilter_clear');
   }
 
   function syncSubfilterSelectionUI() {
-    const hasSub = Boolean(activeSubcat || activeBrand);
+    const hasSub = Boolean(activeSubcat || activeBrand || activeBudget);
     if (sidebarClearBtn) {
       sidebarClearBtn.hidden = !hasSub;
     }
@@ -468,6 +499,13 @@ const pageDescription =
       btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
     });
 
+    document.querySelectorAll<HTMLButtonElement>('[data-budget-value]').forEach((btn) => {
+      const val = btn.dataset.budgetValue || '';
+      const isMatch = val === activeBudget;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+
     document.querySelectorAll<HTMLButtonElement>('[data-subfilter-all]').forEach((btn) => {
       btn.classList.toggle('is-active', !hasSub);
       btn.setAttribute('aria-pressed', !hasSub ? 'true' : 'false');
@@ -478,7 +516,7 @@ const pageDescription =
     });
   }
 
-  function createSidebarButton(label: string, count: number, attrName: 'subcatValue' | 'brandValue', onClick: () => void) {
+  function createSidebarButton(label: string, count: number, attrName: 'subcatValue' | 'brandValue' | 'budgetValue', onClick: () => void) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sidebar-filter-btn';
@@ -498,7 +536,7 @@ const pageDescription =
     return btn;
   }
 
-  function createMobilePill(label: string, count: number, attrName: 'subcatValue' | 'brandValue', onClick: () => void) {
+  function createMobilePill(label: string, count: number, attrName: 'subcatValue' | 'brandValue' | 'budgetValue', onClick: () => void) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'subfilter-pill';
@@ -518,6 +556,9 @@ const pageDescription =
   }
 
   function renderCategorySubfilters() {
+    if (sidebarBudgetGroup) sidebarBudgetGroup.hidden = true;
+    sidebarBudgetList?.replaceChildren();
+
     if (activeCategory === '全部') {
       if (categorySidebar) categorySidebar.hidden = true;
       if (mobileSubfilterBar) {
@@ -581,6 +622,26 @@ const pageDescription =
       sidebarBrandGroup.hidden = sortedBrands.length === 0;
     }
 
+    const xmasBudgetCounts: { id: string; label: string; count: number }[] = [];
+    if (activeCategory === '🎄 聖誕交換禮物') {
+      BUDGET_TIERS.forEach((tier) => {
+        const cnt = categoryCards.filter((card) =>
+          matchesBudgetTier(Number(card.dataset.coupangPrice || 0), tier.id),
+        ).length;
+        if (cnt > 0) xmasBudgetCounts.push({ id: tier.id, label: tier.label, count: cnt });
+      });
+
+      if (sidebarBudgetList && sidebarBudgetGroup) {
+        sidebarBudgetList.replaceChildren();
+        xmasBudgetCounts.forEach((b) => {
+          const btn = createSidebarButton(b.label, b.count, 'budgetValue', () => handleBudgetSelect(b.id));
+          btn.dataset.budgetValue = b.id;
+          sidebarBudgetList.appendChild(btn);
+        });
+        sidebarBudgetGroup.hidden = xmasBudgetCounts.length === 0;
+      }
+    }
+
     if (mobileSubfilterBar) {
       mobileSubfilterBar.replaceChildren();
 
@@ -621,7 +682,20 @@ const pageDescription =
         );
       });
 
-      mobileSubfilterBar.hidden = sortedSubcats.length === 0 && sortedBrands.length === 0;
+      if (activeCategory === '🎄 聖誕交換禮物' && xmasBudgetCounts.length > 0) {
+        const bDivider = document.createElement('span');
+        bDivider.className = 'subfilter-divider';
+        bDivider.setAttribute('aria-hidden', 'true');
+        mobileSubfilterBar.appendChild(bDivider);
+
+        xmasBudgetCounts.forEach((b) => {
+          const pill = createMobilePill(b.label, b.count, 'budgetValue', () => handleBudgetSelect(b.id));
+          pill.dataset.budgetValue = b.id;
+          mobileSubfilterBar.appendChild(pill);
+        });
+      }
+
+      mobileSubfilterBar.hidden = sortedSubcats.length === 0 && sortedBrands.length === 0 && xmasBudgetCounts.length === 0;
     }
 
     const hasAnyFacets = sortedSubcats.length > 0 || sortedBrands.length > 0;
@@ -672,6 +746,8 @@ const pageDescription =
       const matchesCategory = activeCategory === '全部' ? true : (activeCategory === '🎄 聖誕交換禮物' ? card.dataset.xmas === 'true' : cardCat === activeCategory);      const matchesSubcat = !activeSubcat || (activeCategory === '🎄 聖誕交換禮物' ? (card.dataset.giftAudience || '男女通用').trim() : cardSubcat) === activeSubcat;      const matchesBrand = !activeBrand || cardBrand === activeBrand;
       const matchesGod = !onlyGodTier || isGod;
       const matchesPromo = !onlyPromo || isPromo;
+      const cardPrice = Number(card.dataset.coupangPrice || 0);
+      const matchesBudget = activeCategory !== '🎄 聖誕交換禮物' || matchesBudgetTier(cardPrice, activeBudget);
       const matchesKeyword = !keyword || searchCorpus.includes(keyword);
 
       const isVisible =
@@ -680,6 +756,7 @@ const pageDescription =
         matchesBrand &&
         matchesGod &&
         matchesPromo &&
+        matchesBudget &&
         matchesKeyword;
       card.hidden = !isVisible;
       card.classList.toggle('is-filtered-out', !isVisible);
@@ -714,6 +791,7 @@ const pageDescription =
       activeCategory !== '全部' ||
       Boolean(activeSubcat) ||
       Boolean(activeBrand) ||
+      Boolean(activeBudget) ||
       onlyGodTier ||
       onlyPromo ||
       keyword.length > 0 ||
@@ -777,6 +855,7 @@ const pageDescription =
         activeCategory = nextCat;
         activeSubcat = '';
         activeBrand = '';
+        activeBudget = '';
       }
       syncCategoryButtons();
       syncCategoryUrl();
@@ -797,6 +876,7 @@ const pageDescription =
           activeCategory = nextCat;
           activeSubcat = '';
           activeBrand = '';
+          activeBudget = '';
         }
         syncCategoryButtons();
         syncCategoryUrl();
@@ -837,6 +917,7 @@ const pageDescription =
     activeCategory = '全部';
     activeSubcat = '';
     activeBrand = '';
+    activeBudget = '';
     activeSortMode = 'god-first';
     if (godTierCheckbox instanceof HTMLInputElement) godTierCheckbox.checked = false;
     if (promoCheckbox instanceof HTMLInputElement) promoCheckbox.checked = false;
