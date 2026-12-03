@@ -12,6 +12,25 @@ import {
 
 const products = getAllProductsWithMetrics();
 const promoCount = products.filter((item) => item.hasActivePromo).length;
+const XMAS_GIFT_RE = /聖誕|交換禮物|禮物|禮盒|倒數日曆|棒棒糖/;
+const FEMALE_GIFT_RE = /護手霜|香氛|蠟燭|擴香|面膜|美妝|玫瑰麝香|寶可夢|KUROMI|Hello Kitty/i;
+const MALE_GIFT_RE = /保溫杯|行動電源|快充|濾掛咖啡|咖啡禮盒|茶禮|茶葉|刮鬍|3C/i;
+
+function isChristmasGift(item: (typeof products)[number]): boolean {
+  const text = [item.name, item.brand, item.best_for ?? '', ...(item.features ?? [])].join(' ');
+  return XMAS_GIFT_RE.test(text);
+}
+
+function resolveGiftAudience(item: (typeof products)[number]): string {
+  const text = [item.name, item.brand, item.best_for ?? ''].join(' ');
+  const isFemale = FEMALE_GIFT_RE.test(text);
+  const isMale = MALE_GIFT_RE.test(text);
+  if (isFemale && !isMale) return '適合女生';
+  if (isMale && !isFemale) return '適合男生';
+  return '男女通用';
+}
+
+const xmasGiftCount = products.filter((item) => isChristmasGift(item)).length;
 
 function inferProductSubcat(item: (typeof products)[number]): string {
   const text = `${item.name} ${item.best_for ?? ''}`;
@@ -208,6 +227,8 @@ const pageDescription =
         {products.map((item, idx) => {
           const displayMode = getCategoryDisplayMode(item);
           const subcat = inferProductSubcat(item);
+          const isXmas = isChristmasGift(item);
+          const giftAudience = resolveGiftAudience(item);
           const brandClean = item.brand.trim();
           const roundedSavePct = Math.round(item.savingsPercent);
           const itemHref = `/item/${item.slug}/`;
@@ -227,6 +248,8 @@ const pageDescription =
               data-index={idx}
               data-category={item.category}
               data-subcat={subcat}
+              data-xmas={isXmas ? 'true' : 'false'}
+              data-gift-audience={giftAudience}
               data-brand={brandClean}
               data-display-mode={displayMode}
               data-god-tier={item.isGodTier ? 'true' : 'false'}
@@ -377,6 +400,19 @@ const pageDescription =
     });
   }
 
+  function matchesSelectedCategory(card: HTMLElement, cat: string): boolean {
+    if (cat === '全部') return true;
+    if (cat === '🎄 聖誕交換禮物') return card.dataset.xmas === 'true';
+    return card.dataset.category === cat;
+  }
+
+  function getCardSubcatForActiveCategory(card: HTMLElement, cat: string): string {
+    if (cat === '🎄 聖誕交換禮物') {
+      return (card.dataset.giftAudience || '男女通用').trim();
+    }
+    return (card.dataset.subcat || '').trim();
+  }
+
   function hasIntersectionInCategory(cat: string, subcat: string, brand: string): boolean {
     return cards.some(
       (c) =>
@@ -503,7 +539,7 @@ const pageDescription =
       return;
     }
 
-    const categoryCards = cards.filter((card) => card.dataset.category === activeCategory);
+    const categoryCards = cards.filter((card) => matchesSelectedCategory(card, activeCategory));
     if (categoryCards.length === 0) {
       if (categorySidebar) categorySidebar.hidden = true;
       if (mobileSubfilterBar) {
@@ -518,7 +554,7 @@ const pageDescription =
     const brandCounts = new Map<string, number>();
 
     categoryCards.forEach((card) => {
-      const sub = (card.dataset.subcat || '').trim();
+      const sub = getCardSubcatForActiveCategory(card, activeCategory);
       const brand = (card.dataset.brand || '').trim();
       if (sub) subcatCounts.set(sub, (subcatCounts.get(sub) ?? 0) + 1);
       if (brand) brandCounts.set(brand, (brandCounts.get(brand) ?? 0) + 1);
