@@ -18,7 +18,8 @@ const MALE_GIFT_RE = /保溫杯|行動電源|快充|濾掛咖啡|咖啡禮盒|�
 
 function isChristmasGift(item: (typeof products)[number]): boolean {
 const text = [item.name, item.brand, item.best_for ?? '', ...(item.features ?? [])].join(' ');
-return XMAS_GIFT_RE.test(text);
+if (/尿布|紙尿褲|拉拉褲|晚安褲|衛生紙|廚房紙巾|洗衣球|洗衣精|保鮮膜|保鮮袋/.test(text)) return false;
+  return XMAS_GIFT_RE.test(text);
 }
 
 function resolveGiftAudience(item: (typeof products)[number]): string {
@@ -232,6 +233,11 @@ const pageDescription =
         <div class="sidebar-group-label">品牌篩選</div>
         <div id="sidebar-brand-list" class="sidebar-btn-list" role="group" aria-label="精選品牌"></div>
       </div>
+
+      <div id="sidebar-budget-group" class="sidebar-group" hidden>
+        <div class="sidebar-group-label">預算區間</div>
+        <div id="sidebar-budget-list" class="sidebar-btn-list" role="group" aria-label="聖誕禮物預算區間"></div>
+      </div>
     </aside>
 
     <div class="catalog-main">
@@ -374,7 +380,7 @@ const pageDescription =
 
   let activeCategory = '全部';
   let activeSubcat = '';
-  let activeBrand = '';
+  let activeBrand = ''; activeBudget = '';
   let activeSortMode = 'god-first';
   let activeBudget = '';
   const sidebarBudgetGroup = document.getElementById('sidebar-budget-group');
@@ -465,7 +471,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
     } else {
       activeSubcat = subcat;
       if (activeBrand && !hasIntersectionInCategory(activeCategory, activeSubcat, activeBrand)) {
-        activeBrand = '';
+        activeBrand = ''; activeBudget = '';
         activeBudget = '';
     activeBudget = '';
       }
@@ -477,7 +483,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
 
   function handleBrandSelect(brand: string) {
     if (activeBrand === brand) {
-      activeBrand = '';
+      activeBrand = ''; activeBudget = '';
     activeBudget = '';
     } else {
       activeBrand = brand;
@@ -491,9 +497,9 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
   }
 
   function clearSubfilters() {
-    if (!activeSubcat && !activeBrand) return;
+    if (!activeSubcat && !activeBrand && !activeBudget) return;
     activeSubcat = '';
-    activeBrand = '';
+    activeBrand = ''; activeBudget = '';
     activeBudget = '';
     syncSubfilterSelectionUI();
     applyFiltersAndSort();
@@ -570,6 +576,9 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
   }
 
   function renderCategorySubfilters() {
+    document.querySelectorAll<HTMLButtonElement>('[data-budget-value]').forEach((btn) => { const val = btn.dataset.budgetValue || ''; const isMatch = val === activeBudget; btn.classList.toggle('is-active', isMatch); btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false'); });
+    if (sidebarBudgetGroup) sidebarBudgetGroup.hidden = true;
+    sidebarBudgetList?.replaceChildren();
     if (activeCategory === '全部') {
       if (categorySidebar) categorySidebar.hidden = true;
       if (mobileSubfilterBar) {
@@ -623,6 +632,23 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       sidebarSubcatGroup.hidden = sortedSubcats.length === 0;
     }
 
+    const xmasBudgetCounts: { id: string; label: string; count: number }[] = [];
+    if (activeCategory === '🎄 聖誕交換禮物') {
+      BUDGET_TIERS.forEach((tier) => {
+        const cnt = categoryCards.filter((card) => matchesBudgetTier(Number(card.dataset.coupangPrice || 0), tier.id)).length;
+        if (cnt > 0) xmasBudgetCounts.push({ id: tier.id, label: tier.label, count: cnt });
+      });
+      if (sidebarBudgetList && sidebarBudgetGroup) {
+        sidebarBudgetList.replaceChildren();
+        xmasBudgetCounts.forEach((b) => {
+          const btn = createSidebarButton(b.label, b.count, 'brandValue', () => handleBudgetSelect(b.id));
+          delete btn.dataset.brandValue;
+          btn.dataset.budgetValue = b.id;
+          sidebarBudgetList.appendChild(btn);
+        });
+        sidebarBudgetGroup.hidden = xmasBudgetCounts.length === 0;
+      }
+    }
     if (sidebarBrandList && sidebarBrandGroup) {
       sidebarBrandList.replaceChildren();
       sortedBrands.forEach(([brand, count]) => {
@@ -819,6 +845,9 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
 
   function syncCategoryUrl() {
     const nextUrl = new URL(window.location.href);
+    document.querySelectorAll<HTMLButtonElement>('[data-budget-value]').forEach((btn) => { const val = btn.dataset.budgetValue || ''; const isMatch = val === activeBudget; btn.classList.toggle('is-active', isMatch); btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false'); });
+    if (sidebarBudgetGroup) sidebarBudgetGroup.hidden = true;
+    sidebarBudgetList?.replaceChildren();
     if (activeCategory === '全部') {
       nextUrl.searchParams.delete('category');
     } else {
@@ -833,7 +862,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       if (nextCat !== activeCategory) {
         activeCategory = nextCat;
         activeSubcat = '';
-        activeBrand = '';
+        activeBrand = ''; activeBudget = '';
         activeBudget = '';
     activeBudget = '';
       }
@@ -855,7 +884,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
         if (nextCat !== activeCategory) {
           activeCategory = nextCat;
           activeSubcat = '';
-          activeBrand = '';
+          activeBrand = ''; activeBudget = '';
         activeBudget = '';
     activeBudget = '';
         }
@@ -897,7 +926,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
   function resetAllFilters() {
     activeCategory = '全部';
     activeSubcat = '';
-    activeBrand = '';
+    activeBrand = ''; activeBudget = '';
     activeBudget = '';
     activeSortMode = 'god-first';
     if (godTierCheckbox instanceof HTMLInputElement) godTierCheckbox.checked = false;
