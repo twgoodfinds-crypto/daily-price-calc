@@ -13,26 +13,26 @@ import {
 const products = getAllProductsWithMetrics();
 const promoCount = products.filter((item) => item.hasActivePromo).length;
 const XMAS_GIFT_RE = /聖誕|交換禮物|禮物|禮盒|倒數日曆|棒棒糖/;
+const XMAS_EXCLUDE_RE = /尿布|紙尿褲|拉拉褲|晚安褲|衛生紙|廚房紙巾|洗衣球|洗衣精|保鮮膜|保鮮袋/;
 const FEMALE_GIFT_RE = /護手霜|香氛|蠟燭|擴香|面膜|美妝|玫瑰麝香|寶可夢|KUROMI|Hello Kitty/i;
 const MALE_GIFT_RE = /保溫杯|行動電源|快充|濾掛咖啡|咖啡禮盒|茶禮|茶葉|刮鬍|3C/i;
 
 function isChristmasGift(item: (typeof products)[number]): boolean {
-const text = [item.name, item.brand, item.best_for ?? '', ...(item.features ?? [])].join(' ');
-if (/尿布|紙尿褲|拉拉褲|晚安褲|衛生紙|廚房紙巾|洗衣球|洗衣精|保鮮膜|保鮮袋/.test(text)) return false;
+  const text = [item.name, item.brand, item.best_for ?? '', ...(item.features ?? [])].join(' ');
+  if (XMAS_EXCLUDE_RE.test(text)) return false;
   return XMAS_GIFT_RE.test(text);
 }
 
 function resolveGiftAudience(item: (typeof products)[number]): string {
-const text = [item.name, item.brand, item.best_for ?? ''].join(' ');
-const isFemale = FEMALE_GIFT_RE.test(text);
-const isMale = MALE_GIFT_RE.test(text);
-if (isFemale && !isMale) return '適合女生';
-if (isMale && !isFemale) return '適合男生';
-return '男女通用';
+  const text = [item.name, item.brand, item.best_for ?? ''].join(' ');
+  const isFemale = FEMALE_GIFT_RE.test(text);
+  const isMale = MALE_GIFT_RE.test(text);
+  if (isFemale && !isMale) return '適合女生';
+  if (isMale && !isFemale) return '適合男生';
+  return '男女通用';
 }
 
 const xmasGiftCount = products.filter((item) => isChristmasGift(item)).length;
-const showXmasTab = xmasGiftCount > 0;
 
 function inferProductSubcat(item: (typeof products)[number]): string {
   const text = `${item.name} ${item.best_for ?? ''}`;
@@ -143,17 +143,17 @@ const pageDescription =
         <span>全部</span>
         <span class="filter-count tabular-nums">{products.length}</span>
       </button>
-  {showXmasTab ? (
-    <button
-      type="button"
-      class="filter-btn"
-      data-filter-category="🎄 聖誕交換禮物"
-      aria-pressed="false"
-    >
-      <span>🎄 聖誕交換禮物</span>
-      <span class="filter-count tabular-nums">{xmasGiftCount}</span>
-    </button>
-  ) : null}
+      {xmasGiftCount > 0 && (
+        <button
+          type="button"
+          class="filter-btn"
+          data-filter-category="🎄 聖誕交換禮物"
+          aria-pressed="false"
+        >
+          <span>🎄 聖誕交換禮物</span>
+          <span class="filter-count tabular-nums">{xmasGiftCount}</span>
+        </button>
+      )}
       {visibleCategories.map((category) => (
         <button
           type="button"
@@ -233,12 +233,10 @@ const pageDescription =
         <div class="sidebar-group-label">品牌篩選</div>
         <div id="sidebar-brand-list" class="sidebar-btn-list" role="group" aria-label="精選品牌"></div>
       </div>
-
       <div id="sidebar-budget-group" class="sidebar-group" hidden>
         <div class="sidebar-group-label">預算區間</div>
         <div id="sidebar-budget-list" class="sidebar-btn-list" role="group" aria-label="聖誕禮物預算區間"></div>
-      </div>
-    </aside>
+      </div>    </aside>
 
     <div class="catalog-main">
       <section id="product-grid" class="product-grid" aria-label="酷澎精選商品單價清單">
@@ -380,27 +378,35 @@ const pageDescription =
 
   let activeCategory = '全部';
   let activeSubcat = '';
-  let activeBrand = ''; activeBudget = '';
+  let activeBrand = '';
   let activeSortMode = 'god-first';
   let activeBudget = '';
   const sidebarBudgetGroup = document.getElementById('sidebar-budget-group');
   const sidebarBudgetList = document.getElementById('sidebar-budget-list');
   const BUDGET_TIERS = [
-    { id: 'under-300', label: ' 以下' },
-    { id: '300-500', label: '–500' },
-    { id: '500-1000', label: '–1000' },
-    { id: 'over-1000', label: ' 以上' },
+    { id: 'under-300', label: '$300 以下' },
+    { id: '300-500', label: '$300–500' },
+    { id: '500-1000', label: '$500–1000' },
+    { id: 'over-1000', label: '$1000 以上' },
   ];
-
-  function matchesBudgetTier(price: number, tierId: string): boolean {
-    if (!tierId) return true;
-    if (tierId === 'under-300') return price < 300;
-    if (tierId === '300-500') return price >= 300 && price <= 500;
-    if (tierId === '500-1000') return price > 500 && price <= 1000;
-    if (tierId === 'over-1000') return price > 1000;
+  function isXmasCat(cat: string): boolean { return cat === '🎄 聖誕交換禮物'; }
+  function cardMatchesCat(card: HTMLElement, cat: string): boolean {
+    if (cat === '全部') return true;
+    if (isXmasCat(cat)) return card.dataset.xmas === 'true';
+    return card.dataset.category === cat;
+  }
+  function cardSubcatValue(card: HTMLElement, cat: string): string {
+    return isXmasCat(cat) ? (card.dataset.giftAudience || '男女通用').trim() : (card.dataset.subcat || '').trim();
+  }
+  function cardMatchesBudget(card: HTMLElement, cat: string): boolean {
+    if (!isXmasCat(cat) || !activeBudget) return true;
+    const price = Number(card.dataset.coupangPrice || 0);
+    if (activeBudget === 'under-300') return price < 300;
+    if (activeBudget === '300-500') return price >= 300 && price <= 500;
+    if (activeBudget === '500-1000') return price > 500 && price <= 1000;
+    if (activeBudget === 'over-1000') return price > 1000;
     return true;
   }
-
   function handleBudgetSelect(tierId: string) {
     activeBudget = activeBudget === tierId ? '' : tierId;
     syncSubfilterSelectionUI();
@@ -443,20 +449,7 @@ const pageDescription =
     });
   }
 
-function matchesSelectedCategory(card: HTMLElement, cat: string): boolean {
-if (cat === '全部') return true;
-if (cat === '🎄 聖誕交換禮物') return card.dataset.xmas === 'true';
-return card.dataset.category === cat;
-}
-
-function getCardSubcatForActiveCategory(card: HTMLElement, cat: string): string {
-if (cat === '🎄 聖誕交換禮物') {
-  return (card.dataset.giftAudience || '男女通用').trim();
-}
-return (card.dataset.subcat || '').trim();
-}
-
-function hasIntersectionInCategory(cat: string, subcat: string, brand: string): boolean {
+  function hasIntersectionInCategory(cat: string, subcat: string, brand: string): boolean {
     return cards.some(
       (c) =>
         c.dataset.category === cat &&
@@ -471,9 +464,9 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
     } else {
       activeSubcat = subcat;
       if (activeBrand && !hasIntersectionInCategory(activeCategory, activeSubcat, activeBrand)) {
-        activeBrand = ''; activeBudget = '';
-        activeBudget = '';
+        activeBrand = '';
     activeBudget = '';
+      activeBudget = '';
       }
     }
     syncSubfilterSelectionUI();
@@ -483,8 +476,9 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
 
   function handleBrandSelect(brand: string) {
     if (activeBrand === brand) {
-      activeBrand = ''; activeBudget = '';
+      activeBrand = '';
     activeBudget = '';
+      activeBudget = '';
     } else {
       activeBrand = brand;
       if (activeSubcat && !hasIntersectionInCategory(activeCategory, activeSubcat, activeBrand)) {
@@ -499,7 +493,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
   function clearSubfilters() {
     if (!activeSubcat && !activeBrand && !activeBudget) return;
     activeSubcat = '';
-    activeBrand = ''; activeBudget = '';
+    activeBrand = '';
     activeBudget = '';
     syncSubfilterSelectionUI();
     applyFiltersAndSort();
@@ -576,7 +570,12 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
   }
 
   function renderCategorySubfilters() {
-    document.querySelectorAll<HTMLButtonElement>('[data-budget-value]').forEach((btn) => { const val = btn.dataset.budgetValue || ''; const isMatch = val === activeBudget; btn.classList.toggle('is-active', isMatch); btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false'); });
+    document.querySelectorAll<HTMLButtonElement>('[data-budget-value]').forEach((btn) => {
+      const val = btn.dataset.budgetValue || '';
+      const isMatch = val === activeBudget;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
     if (sidebarBudgetGroup) sidebarBudgetGroup.hidden = true;
     sidebarBudgetList?.replaceChildren();
     if (activeCategory === '全部') {
@@ -589,7 +588,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       return;
     }
 
-    const categoryCards = cards.filter((card) => matchesSelectedCategory(card, activeCategory));
+    const categoryCards = cards.filter((card) => cardMatchesCat(card, activeCategory));
     if (categoryCards.length === 0) {
       if (categorySidebar) categorySidebar.hidden = true;
       if (mobileSubfilterBar) {
@@ -604,7 +603,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
     const brandCounts = new Map<string, number>();
 
     categoryCards.forEach((card) => {
-      const sub = getCardSubcatForActiveCategory(card, activeCategory);
+      const sub = cardSubcatValue(card, activeCategory);
       const brand = (card.dataset.brand || '').trim();
       if (sub) subcatCounts.set(sub, (subcatCounts.get(sub) ?? 0) + 1);
       if (brand) brandCounts.set(brand, (brandCounts.get(brand) ?? 0) + 1);
@@ -632,23 +631,6 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       sidebarSubcatGroup.hidden = sortedSubcats.length === 0;
     }
 
-    const xmasBudgetCounts: { id: string; label: string; count: number }[] = [];
-    if (activeCategory === '🎄 聖誕交換禮物') {
-      BUDGET_TIERS.forEach((tier) => {
-        const cnt = categoryCards.filter((card) => matchesBudgetTier(Number(card.dataset.coupangPrice || 0), tier.id)).length;
-        if (cnt > 0) xmasBudgetCounts.push({ id: tier.id, label: tier.label, count: cnt });
-      });
-      if (sidebarBudgetList && sidebarBudgetGroup) {
-        sidebarBudgetList.replaceChildren();
-        xmasBudgetCounts.forEach((b) => {
-          const btn = createSidebarButton(b.label, b.count, 'brandValue', () => handleBudgetSelect(b.id));
-          delete btn.dataset.brandValue;
-          btn.dataset.budgetValue = b.id;
-          sidebarBudgetList.appendChild(btn);
-        });
-        sidebarBudgetGroup.hidden = xmasBudgetCounts.length === 0;
-      }
-    }
     if (sidebarBrandList && sidebarBrandGroup) {
       sidebarBrandList.replaceChildren();
       sortedBrands.forEach(([brand, count]) => {
@@ -702,6 +684,19 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       mobileSubfilterBar.hidden = sortedSubcats.length === 0 && sortedBrands.length === 0;
     }
 
+    if (isXmasCat(activeCategory) && sidebarBudgetList && sidebarBudgetGroup) {
+      const budgetItems = BUDGET_TIERS
+        .map((t) => ({ id: t.id, label: t.label, count: categoryCards.filter((c) => { const p = Number(c.dataset.coupangPrice || 0); if (t.id === 'under-300') return p < 300; if (t.id === '300-500') return p >= 300 && p <= 500; if (t.id === '500-1000') return p > 500 && p <= 1000; return p > 1000; }).length }))
+        .filter((x) => x.count > 0);
+      sidebarBudgetList.replaceChildren();
+      budgetItems.forEach((b) => {
+        const btn = createSidebarButton(b.label, b.count, 'brandValue', () => handleBudgetSelect(b.id));
+        delete btn.dataset.brandValue;
+        btn.dataset.budgetValue = b.id;
+        sidebarBudgetList.appendChild(btn);
+      });
+      sidebarBudgetGroup.hidden = budgetItems.length === 0;
+    }
     const hasAnyFacets = sortedSubcats.length > 0 || sortedBrands.length > 0;
     if (categorySidebar) {
       categorySidebar.hidden = !hasAnyFacets;
@@ -747,13 +742,12 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       const isPromo = card.dataset.promo === 'true';
       const searchCorpus = card.dataset.search || '';
 
-      const matchesCategory = activeCategory === '全部' ? true : (activeCategory === '🎄 聖誕交換禮物' ? card.dataset.xmas === 'true' : cardCat === activeCategory);
-      const matchesSubcat = !activeSubcat || (activeCategory === '🎄 聖誕交換禮物' ? (card.dataset.giftAudience || '男女通用').trim() : cardSubcat) === activeSubcat;
+      const matchesCategory = activeCategory === '全部' || cardCat === activeCategory;
+      const matchesSubcat = !activeSubcat || cardSubcat === activeSubcat;
       const matchesBrand = !activeBrand || cardBrand === activeBrand;
       const matchesGod = !onlyGodTier || isGod;
       const matchesPromo = !onlyPromo || isPromo;
-      const cardPrice = Number(card.dataset.coupangPrice || 0);
-      const matchesBudget = activeCategory !== '🎄 聖誕交換禮物' || matchesBudgetTier(cardPrice, activeBudget);
+      const matchesBudget = cardMatchesBudget(card, activeCategory);
       const matchesKeyword = !keyword || searchCorpus.includes(keyword);
 
       const isVisible =
@@ -845,7 +839,12 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
 
   function syncCategoryUrl() {
     const nextUrl = new URL(window.location.href);
-    document.querySelectorAll<HTMLButtonElement>('[data-budget-value]').forEach((btn) => { const val = btn.dataset.budgetValue || ''; const isMatch = val === activeBudget; btn.classList.toggle('is-active', isMatch); btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false'); });
+    document.querySelectorAll<HTMLButtonElement>('[data-budget-value]').forEach((btn) => {
+      const val = btn.dataset.budgetValue || '';
+      const isMatch = val === activeBudget;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
     if (sidebarBudgetGroup) sidebarBudgetGroup.hidden = true;
     sidebarBudgetList?.replaceChildren();
     if (activeCategory === '全部') {
@@ -862,9 +861,9 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       if (nextCat !== activeCategory) {
         activeCategory = nextCat;
         activeSubcat = '';
-        activeBrand = ''; activeBudget = '';
-        activeBudget = '';
+        activeBrand = '';
     activeBudget = '';
+      activeBudget = '';
       }
       syncCategoryButtons();
       syncCategoryUrl();
@@ -884,9 +883,9 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
         if (nextCat !== activeCategory) {
           activeCategory = nextCat;
           activeSubcat = '';
-          activeBrand = ''; activeBudget = '';
-        activeBudget = '';
+          activeBrand = '';
     activeBudget = '';
+      activeBudget = '';
         }
         syncCategoryButtons();
         syncCategoryUrl();
@@ -926,7 +925,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
   function resetAllFilters() {
     activeCategory = '全部';
     activeSubcat = '';
-    activeBrand = ''; activeBudget = '';
+    activeBrand = '';
     activeBudget = '';
     activeSortMode = 'god-first';
     if (godTierCheckbox instanceof HTMLInputElement) godTierCheckbox.checked = false;
