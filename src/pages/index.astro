@@ -5,17 +5,12 @@ import ProductThumb from '../components/ProductThumb.astro';
 import {
   CATEGORIES,
   formatCurrency,
-  formatPercent,
-  formatProductSnapshotTime,
   formatUnitPrice,
   getAllProductsWithMetrics,
   getCategoryDisplayMode,
-  getPriceTierVerdict,
-  getTaipeiSnapshotTimestamp,
 } from '../lib/pricing';
 
 const products = getAllProductsWithMetrics();
-const latestSnapshotTime = getTaipeiSnapshotTimestamp();
 const promoCount = products.filter((item) => item.hasActivePromo).length;
 const spotlightDeal = [...products].sort((a, b) => b.savingsPercent - a.savingsPercent)[0];
 const spotlightDisplayMode = getCategoryDisplayMode(spotlightDeal);
@@ -217,9 +212,12 @@ const pageDescription =
   <section id="product-grid" class="product-grid" aria-label="酷澎精選商品單價清單">
     {products.map((item, idx) => {
       const displayMode = getCategoryDisplayMode(item);
-      const tier = getPriceTierVerdict(item.unitPrice, item.god_tier_unit_price);
-      const itemSnapshotTime = formatProductSnapshotTime(item.updated_at, latestSnapshotTime);
       const roundedSavePct = Math.round(item.savingsPercent);
+      const itemHref = `/item/${item.slug}/`;
+      const regularDisplayPrice =
+        displayMode === 'value_gap'
+          ? formatCurrency(item.regular_price)
+          : formatUnitPrice(item.regularUnitPrice);
 
       return (
         <article
@@ -236,61 +234,32 @@ const pageDescription =
           data-discount={item.savingsPercent}
           data-search={`${item.brand} ${item.name} ${item.category} ${item.best_for}`.toLowerCase()}
         >
-          {/* 第一層：頂部狀態列 */}
-          <div class="aesop-card-top">
-            <span class="aesop-card-cat">{item.category}</span>
-            {item.isGodTier ? (
-              <span class="aesop-status-pill is-god tabular-nums">
-                低於神價線（省 {roundedSavePct}%）
-              </span>
-            ) : (
-              <span class={`aesop-status-pill ${tier.key === 'fair' ? 'is-fair' : 'is-high'} tabular-nums`}>
-                {tier.key === 'fair' ? '日常合理價' : '高於均價'}
-                {roundedSavePct > 0 ? `（省 ${roundedSavePct}%）` : ''}
-              </span>
-            )}
-          </div>
-
-          {/* 第二層：商品視覺與標題 */}
-          <div class="aesop-card-visual-block">
+          {/* 第一層（商品圖＋浮動折扣角標） */}
+          <div class="aesop-thumb-wrap">
             <a
-              href={`/item/${item.slug}`}
+              href={itemHref}
               class="aesop-thumb-link"
               aria-label={`查看 ${item.brand} ${item.name} 詳細規格與比價試算`}
             >
-              <ProductThumb product={item} variant="card" eager={idx < 6} />
+              <ProductThumb product={item} variant="card" eager={idx < 8} />
             </a>
-
-            <div class="aesop-card-identity">
-              <span class="aesop-brand">{item.brand}</span>
-              <h2 class="aesop-title">
-                <a href={`/item/${item.slug}`}>{item.name}</a>
-              </h2>
-              <p class="aesop-spec tabular-nums">
-                {displayMode === 'value_gap' ? (
-                  item.unit_name === '台' ? (
-                    <>單台實用家電 · 酷澎通路比價</>
-                  ) : item.pack_count > 1 ? (
-                    <>{item.pack_count} 入組 · 單入 {item.units_per_pack} {item.unit_name}</>
-                  ) : (
-                    <>規格容量 · {formatCurrency(item.total_units)} {item.unit_name}</>
-                  )
-                ) : item.pack_count > 1 ? (
-                  <>
-                    {item.pack_count} 組 × {item.units_per_pack} {item.unit_name} · 共{' '}
-                    {formatCurrency(item.total_units)} {item.unit_name}
-                  </>
-                ) : (
-                  <>
-                    單件裝 · 共 {formatCurrency(item.total_units)} {item.unit_name}
-                  </>
-                )}
-              </p>
-            </div>
+            {item.isGodTier && roundedSavePct > 0 && (
+              <span class="aesop-save-badge tabular-nums">省 {roundedSavePct}%</span>
+            )}
           </div>
 
-          {/* 第三層：核心單價精算區（單行橫向排版） */}
-          <div class="aesop-price-ledger">
+          {/* 第二層（品牌與兩行品名） */}
+          <a
+            href={itemHref}
+            class="aesop-card-identity"
+            aria-label={`查看 ${item.brand} ${item.name} 內頁比價試算`}
+          >
+            <span class="aesop-brand">{item.brand}</span>
+            <h2 class="aesop-title">{item.name}</h2>
+          </a>
+
+          {/* 第三層（上下錯開的價格區，徹底杜絕左右撞字） */}
+          <a href={itemHref} class="aesop-price-ledger" tabindex="-1" aria-hidden="true">
             <div class="aesop-price-main tabular-nums">
               {displayMode === 'value_gap' && item.total_units === 1 ? (
                 <>
@@ -310,29 +279,19 @@ const pageDescription =
               )}
             </div>
 
-            <div class="aesop-price-compare tabular-nums">
-              <span class="aesop-regular-line">
-                一般通路均價{' '}
-                <s class="aesop-strike">
-                  NT$ {displayMode === 'value_gap'
-                    ? formatCurrency(item.regular_price)
-                    : formatUnitPrice(item.regularUnitPrice)}
-                </s>
-              </span>
-              <span class="aesop-bundle-line">
-                整組 NT$ {formatCurrency(item.coupang_price)}（原價 NT$ {formatCurrency(item.regular_price)}）
-              </span>
+            <div class="aesop-price-subline tabular-nums">
+              均價 ${regularDisplayPrice} · 組 ${formatCurrency(item.coupang_price)}
             </div>
-          </div>
+          </a>
 
-          {/* 第四層：Aesop 質感行動按鈕 */}
+          {/* 第四層（精巧行動按鈕） */}
           <div class="aesop-card-footer">
             <a
               href={item.coupang_affiliate_url}
               target="_blank"
               rel="nofollow sponsored noopener noreferrer"
               class="aesop-cta-btn"
-              aria-label={`查看酷澎即時價格 ${item.brand} ${item.name}（現價 NT$${formatCurrency(item.coupang_price)}，另開新視窗）`}
+              aria-label={`去酷澎看價 ${item.brand} ${item.name}（現價 NT$${formatCurrency(item.coupang_price)}，另開新視窗）`}
               data-track-affiliate
               data-placement="home_card"
               data-item-slug={item.slug}
@@ -342,18 +301,8 @@ const pageDescription =
               data-item-unit-price={formatUnitPrice(item.unitPrice)}
               data-item-god-tier={item.isGodTier ? 'true' : 'false'}
             >
-              查看酷澎即時價格 →
+              去酷澎看價 →
             </a>
-            <div class="aesop-footer-meta">
-              <a
-                href={`/item/${item.slug}`}
-                class="aesop-detail-link"
-                aria-label={`查看 ${item.brand} ${item.name} 單價拆解與用量試算`}
-              >
-                查看單價拆解與用量試算
-              </a>
-              <span class="aesop-snapshot-note tabular-nums">快照 {itemSnapshotTime}</span>
-            </div>
           </div>
         </article>
       );

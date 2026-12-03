@@ -122,12 +122,12 @@ a {
   width: 100%;
   max-width: var(--container);
   margin: 0 auto;
-  padding-inline: 1rem;
+  padding-inline: 12px;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .container {
-    padding-inline: 1.75rem;
+    padding-inline: 1.5rem;
   }
 }
 
@@ -891,24 +891,24 @@ a {
   font-weight: 600;
 }
 
-/* Product Grid & Editorial Minimalist Cards (Mobile-First: <768px 1 col, >=768px 2 col, >=1024px 3 col) */
+/* Product Grid & Boutique 2-Column Mobile Cards (<768px 2 col, >=768px 3 col, >=1024px 4 col) */
 .product-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 @media (min-width: 768px) {
   .product-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
   }
 }
 
 @media (min-width: 1024px) {
   .product-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.65rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
   }
 }
 
@@ -3068,85 +3068,39 @@ a {
   gap: 0.45rem;
 }
 
-/* 4. Aesop 4-Layer Minimalist Product Card */
+/* 4. Boutique App 2-Column Compact 4-Layer Product Card (270px–295px) */
 .product-card {
+  position: relative;
   background: #FFFFFF;
   border: 1px solid #E6E4DF;
   border-radius: 8px;
-  padding: 24px 20px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 8px;
   min-width: 0;
-  box-shadow: 0 2px 14px rgba(28, 27, 26, 0.03);
+  box-shadow: 0 2px 10px rgba(28, 27, 26, 0.03);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 @media (min-width: 1024px) {
   .product-card {
-    padding: 26px 22px;
+    padding: 12px;
   }
 }
 
 .product-card:hover {
   transform: none;
   border-color: #CFCBC2;
-  box-shadow: 0 6px 24px rgba(28, 27, 26, 0.06);
+  box-shadow: 0 6px 20px rgba(28, 27, 26, 0.06);
 }
 
-/* Layer 1: Top Status Row */
-.aesop-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.aesop-card-cat {
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: #6E6A63;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.aesop-status-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.24rem 0.68rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
+/* Layer 1: Product Thumbnail + Floating Sage Discount Pill */
+.aesop-thumb-wrap {
+  position: relative;
+  width: 100%;
+  height: 112px;
   flex-shrink: 0;
-}
-
-.aesop-status-pill.is-god {
-  background: #EAF1EC;
-  color: #234E3C;
-  border: 1px solid #D2E1D7;
-}
-
-.aesop-status-pill.is-fair {
-  background: #F4F2ED;
-  color: #5C5852;
-  border: 1px solid #E6E4DF;
-}
-
-.aesop-status-pill.is-high {
-  background: #F7F2F0;
-  color: #7D514B;
-  border: 1px solid #E6DBD8;
-}
-
-/* Layer 2: Product Visual & Title */
-.aesop-card-visual-block {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
 }
 
 .aesop-thumb-link {
@@ -3154,8 +3108,8 @@ a {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 180px;
-  padding: 12px;
+  height: 112px;
+  padding: 8px;
   background: #FAF9F6;
   border-radius: 6px;
   overflow: hidden;
@@ -3163,7 +3117,7 @@ a {
   transition: background-color 0.2s ease;
 }
 
-.aesop-thumb-link:hover {
+.product-card:hover .aesop-thumb-link {
   background: #F4F2ED;
 }
 
@@ -3178,23 +3132,64 @@ a {
 .aesop-thumb-link .thumb-img {
   width: 100%;
   height: 100%;
-  max-height: 156px;
+  max-height: 96px;
   object-fit: contain;
   mix-blend-mode: multiply;
 }
 
+.aesop-thumb-link .thumb-fallback {
+  padding: 6px;
+  gap: 2px;
+}
+
+.aesop-thumb-link .thumb-fallback-cat {
+  font-size: 10px;
+}
+
+.aesop-thumb-link .thumb-fallback-brand {
+  font-size: 12px;
+}
+
+.aesop-thumb-link .thumb-fallback-spec {
+  font-size: 10px;
+}
+
+.aesop-save-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #EAF1EC;
+  border: 1px solid #D2E1D7;
+  color: #234E3C;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Layer 2: Slate Brand + 2-Line Clamped Charcoal Product Name */
 .aesop-card-identity {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
+  text-decoration: none;
+  color: inherit;
 }
 
 .aesop-brand {
-  font-size: 0.76rem;
+  display: block;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.3;
   color: #6E6A63;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3202,114 +3197,81 @@ a {
 
 .aesop-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.42;
+  line-height: 1.38;
+  height: calc(13px * 1.38 * 2);
   color: #1C1B1A;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-.aesop-title a {
-  text-decoration: none;
-  color: inherit;
+  word-break: break-word;
   transition: color 0.16s ease;
 }
 
-.aesop-title a:hover {
+.aesop-card-identity:hover .aesop-title {
   color: var(--primary);
 }
 
-.aesop-spec {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
-  color: #6E6A63;
-  line-height: 1.4;
+/* Layer 3: Vertically Stacked Price Zone (Zero Horizontal Collision) */
+.aesop-price-ledger {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 1px solid #EAE7E1;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.aesop-price-main {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Layer 3: Core Unit Price Ledger (Single-Row Horizontal, No Nested Gray Box) */
-.aesop-price-ledger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-  padding-top: 16px;
-  border-top: 1px solid #EAE7E1;
-  min-width: 0;
-}
-
-.aesop-price-main {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .aesop-price-num {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
-  font-size: 28px;
+  font-size: 18px;
   font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   color: #1C1B1A;
   white-space: nowrap;
 }
 
 .aesop-price-unit {
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 500;
+  line-height: 1.15;
   color: #6E6A63;
   white-space: nowrap;
 }
 
-.aesop-price-compare {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 3px;
-  text-align: right;
-  margin-left: auto;
-  min-width: 0;
-}
-
-.aesop-regular-line {
-  font-size: 12px;
-  color: #7A756D;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.aesop-strike {
-  text-decoration: line-through;
-  color: #7A756D;
-}
-
-.aesop-bundle-line {
-  font-size: 12px;
-  color: #5C5852;
+.aesop-price-subline {
+  width: 100%;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1.3;
-  letter-spacing: -0.01em;
+  color: #7A756D;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Layer 4: Aesop Matte Charcoal Action Button */
+/* Layer 4: Compact Matte Charcoal Action Button */
 .aesop-card-footer {
   margin-top: auto;
-  padding-top: 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  padding-top: 2px;
+  width: 100%;
 }
 
 .aesop-cta-btn {
@@ -3317,13 +3279,13 @@ a {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 48px;
+  height: 36px;
   border-radius: 6px;
   background: #1C1B1A;
   color: #FFFFFF;
-  font-size: 0.9rem;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-decoration: none;
   white-space: nowrap;
   transition: background-color 0.18s ease;
@@ -3337,38 +3299,6 @@ a {
 .aesop-cta-btn:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-.aesop-footer-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  text-align: center;
-}
-
-.aesop-detail-link {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #5C5852;
-  text-decoration: none;
-  border-bottom: 1px solid #D5D2CB;
-  padding-bottom: 1px;
-  letter-spacing: 0.02em;
-  transition: color 0.16s ease, border-color 0.16s ease;
-}
-
-.aesop-detail-link:hover {
-  color: #1C1B1A;
-  border-bottom-color: #1C1B1A;
-}
-
-.aesop-snapshot-note {
-  font-size: 11px;
-  color: #9E9990;
-  line-height: 1.2;
-  white-space: nowrap;
 }
 
 /* 5. Item Detail Page Mobile Safeguards & Family Usage Calculator */
