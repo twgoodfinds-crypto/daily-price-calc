@@ -17,20 +17,21 @@ const FEMALE_GIFT_RE = /護手霜|香氛|蠟燭|擴香|面膜|美妝|玫瑰麝�
 const MALE_GIFT_RE = /保溫杯|行動電源|快充|濾掛咖啡|咖啡禮盒|茶禮|茶葉|刮鬍|3C/i;
 
 function isChristmasGift(item: (typeof products)[number]): boolean {
-  const text = [item.name, item.brand, item.best_for ?? '', ...(item.features ?? [])].join(' ');
-  return XMAS_GIFT_RE.test(text);
+const text = [item.name, item.brand, item.best_for ?? '', ...(item.features ?? [])].join(' ');
+return XMAS_GIFT_RE.test(text);
 }
 
 function resolveGiftAudience(item: (typeof products)[number]): string {
-  const text = [item.name, item.brand, item.best_for ?? ''].join(' ');
-  const isFemale = FEMALE_GIFT_RE.test(text);
-  const isMale = MALE_GIFT_RE.test(text);
-  if (isFemale && !isMale) return '適合女生';
-  if (isMale && !isFemale) return '適合男生';
-  return '男女通用';
+const text = [item.name, item.brand, item.best_for ?? ''].join(' ');
+const isFemale = FEMALE_GIFT_RE.test(text);
+const isMale = MALE_GIFT_RE.test(text);
+if (isFemale && !isMale) return '適合女生';
+if (isMale && !isFemale) return '適合男生';
+return '男女通用';
 }
 
 const xmasGiftCount = products.filter((item) => isChristmasGift(item)).length;
+const showXmasTab = xmasGiftCount > 0;
 
 function inferProductSubcat(item: (typeof products)[number]): string {
   const text = `${item.name} ${item.best_for ?? ''}`;
@@ -141,6 +142,17 @@ const pageDescription =
         <span>全部</span>
         <span class="filter-count tabular-nums">{products.length}</span>
       </button>
+  {showXmasTab ? (
+    <button
+      type="button"
+      class="filter-btn"
+      data-filter-category="🎄 聖誕交換禮物"
+      aria-pressed="false"
+    >
+      <span>🎄 聖誕交換禮物</span>
+      <span class="filter-count tabular-nums">{xmasGiftCount}</span>
+    </button>
+  ) : null}
       {visibleCategories.map((category) => (
         <button
           type="button"
@@ -400,20 +412,20 @@ const pageDescription =
     });
   }
 
-  function matchesSelectedCategory(card: HTMLElement, cat: string): boolean {
-    if (cat === '全部') return true;
-    if (cat === '🎄 聖誕交換禮物') return card.dataset.xmas === 'true';
-    return card.dataset.category === cat;
-  }
+function matchesSelectedCategory(card: HTMLElement, cat: string): boolean {
+if (cat === '全部') return true;
+if (cat === '🎄 聖誕交換禮物') return card.dataset.xmas === 'true';
+return card.dataset.category === cat;
+}
 
-  function getCardSubcatForActiveCategory(card: HTMLElement, cat: string): string {
-    if (cat === '🎄 聖誕交換禮物') {
-      return (card.dataset.giftAudience || '男女通用').trim();
-    }
-    return (card.dataset.subcat || '').trim();
-  }
+function getCardSubcatForActiveCategory(card: HTMLElement, cat: string): string {
+if (cat === '🎄 聖誕交換禮物') {
+  return (card.dataset.giftAudience || '男女通用').trim();
+}
+return (card.dataset.subcat || '').trim();
+}
 
-  function hasIntersectionInCategory(cat: string, subcat: string, brand: string): boolean {
+function hasIntersectionInCategory(cat: string, subcat: string, brand: string): boolean {
     return cards.some(
       (c) =>
         c.dataset.category === cat &&
