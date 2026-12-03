@@ -52,13 +52,13 @@ const itemSnapshotTime = formatProductSnapshotTime(
   getTaipeiSnapshotTimestamp(),
 );
 
-const seoTitle =
+const fallbackSeoTitle =
   displayMode === 'value_gap'
     ? `${product.brand} ${product.name} 值得買嗎？酷澎現省 ${savingsPercentFormatted}% 價差實算`
     : displayMode === 'supplement'
       ? `${product.brand} ${product.name} 每${product.unit_name}成本試算｜日常補充與好價基準`
       : `${product.brand} ${product.name} 一${product.unit_name}多少錢？單價與好價線實算`;
-const seoDescription =
+const fallbackSeoDescription =
   displayMode === 'value_gap'
     ? `${product.brand} ${product.name} 目前酷澎入手價 NT$${formatCurrency(product.coupang_price)}，對比一般／代購通路參考價 NT$${formatCurrency(product.regular_price)} 現省約 ${savingsPercentFormatted}%（少花 NT$${savingsAmountFormatted}），頁內附通路價差試算與同類清單。`
     : `${product.brand} ${product.name}（共 ${formatCurrency(product.total_units)} ${product.unit_name}）目前酷澎賣場價 NT$${formatCurrency(product.coupang_price)}，除下來每${product.unit_name}約 NT$${unitPriceFormatted}，比一般通路約省 ${savingsPercentFormatted}%。${
@@ -66,6 +66,10 @@ const seoDescription =
           ? '已踩進囤貨好價線，想補貨可直接對比下單。'
           : '常見好價基準約 NT$' + godTierFormatted + '/' + product.unit_name + '，頁內附別網比價計算機與同類單價比較表。'
       }`;
+
+const seoTitle = product.seo?.title?.trim() || fallbackSeoTitle;
+const seoDescription = product.seo?.description?.trim() || fallbackSeoDescription;
+const seoAnalysis = product.seo?.analysis?.trim() || '';
 
 const categoryPeers = allProducts
   .filter(
@@ -81,6 +85,33 @@ const categoryPeers = allProducts
   );
 
 const faqs = buildProductFaqs(product);
+const siteBase = Astro.site ?? new URL('https://daily-price-calc.pages.dev');
+const productCanonicalUrl = new URL(`/item/${product.slug}`, siteBase).toString();
+
+const productJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: `${product.brand} ${product.name}`,
+  sku: product.slug,
+  category: product.category,
+  description: seoDescription,
+  ...(product.image_url ? { image: [product.image_url] } : {}),
+  brand: {
+    '@type': 'Brand',
+    name: product.brand,
+  },
+  offers: {
+    '@type': 'Offer',
+    url: productCanonicalUrl,
+    priceCurrency: 'TWD',
+    price: product.coupang_price,
+    availability: 'https://schema.org/InStock',
+    seller: {
+      '@type': 'Organization',
+      name: 'Coupang 酷澎',
+    },
+  },
+};
 
 const faqJsonLd = {
   '@context': 'https://schema.org',
@@ -95,6 +126,7 @@ const faqJsonLd = {
   })),
 };
 
+const safeProductJsonLd = sanitizeJsonLd(productJsonLd);
 const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
 ---
 
@@ -106,6 +138,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
   ogImage={product.image_url}
   hasStickyCta={true}
 >
+  <script slot="head" type="application/ld+json" set:html={safeProductJsonLd} />
   <script slot="head" type="application/ld+json" set:html={safeFaqJsonLd} />
 
   <nav class="breadcrumb" aria-label="麵包屑導覽">
@@ -127,10 +160,10 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
             <span class="badge badge-promo">{product.promo_tag}</span>
           )}
           {product.isGodTier ? (
-            <span class="badge badge-tier-god">✓ 達神價門檻 · 🟢 閉眼囤貨</span>
+            <span class="badge badge-tier-god">低於神價線</span>
           ) : (
             <span class={`badge ${tierVerdict.badgeClass} tabular-nums`}>
-              {tierVerdict.icon} {tierVerdict.shortLabel}（量販均價約 NT${regularUnitPriceFormatted}/{product.unit_name}，省 {Math.round(product.savingsPercent)}%）
+              {tierVerdict.shortLabel}（一般通路約 NT${regularUnitPriceFormatted}/{product.unit_name}，省 {Math.round(product.savingsPercent)}%）
             </span>
           )}
         </div>
@@ -178,7 +211,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
             {valueGapTags.length > 0 && (
               <div class="core-pain-tags" aria-label="核心選品亮點">
                 {valueGapTags.map((tag) => (
-                  <span class="core-pain-pill">✓ {tag}</span>
+                  <span class="core-pain-pill">{tag}</span>
                 ))}
               </div>
             )}
@@ -324,18 +357,35 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
             data-item-unit-price={unitPriceFormatted}
             data-item-unit-name={product.unit_name}
             data-item-savings-pct={String(Math.round(product.savingsPercent))}
-            aria-label={`複製 ${product.brand} ${product.name} 的 LINE 分享快報`}
+            aria-label={`複製 ${product.brand} ${product.name} 的比價分享文字`}
           >
-            📋 複製分享（LINE 快報）
+            複製分享比價資訊
           </button>
 
           <p class="offer-note">
-            🛡️ 官方直連說明：點擊按鈕將直接前往 Coupang 酷澎台灣官方頁面結帳，不額外收取任何費用。售價與折價券請以官方頁面當下顯示為準。
+            官方直連說明：點擊按鈕將直接前往 Coupang 酷澎台灣官方頁面結帳，不額外收取任何費用。售價與折價券請以官方頁面當下顯示為準。
           </p>
         </div>
       </aside>
     </div>
   </section>
+
+  {seoAnalysis && (
+    <section class="section-card seo-analysis-section" aria-labelledby="analysis-heading">
+      <details class="seo-accordion" open>
+        <summary id="analysis-heading" class="seo-accordion-summary">
+          <span class="seo-accordion-title">
+            <span class="seo-accordion-kicker">SPEC &amp; CHANNEL</span>
+            規格拆解與通路比價分析（酷澎 vs 全聯 / 好市多 / 家樂福）
+          </span>
+          <span class="seo-accordion-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="seo-accordion-body">
+          <p class="seo-analysis-text">{seoAnalysis}</p>
+        </div>
+      </details>
+    </section>
+  )}
 
   <!-- 內嵌即時比價計算機 -->
   <section
@@ -480,7 +530,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
     <div id="calc-next-cta" class="calc-next-cta">
       <div class="calc-next-head">
         <p id="calc-next-heading" class="calc-next-title">
-          比價完想找「{product.category}」目前最甜入手款？直接前往酷澎看看 👇
+          比價完想找「{product.category}」目前划算入手款，可直接前往酷澎查看：
         </p>
         <a
           href={product.coupang_affiliate_url}
@@ -506,7 +556,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
             <div class="calc-rec-card">
               <div class="calc-rec-info">
                 <a href={`/item/${alt.slug}`} class="calc-rec-name">
-                  {alt.isGodTier ? '🟢 達神價 · ' : ''}{alt.brand} {alt.name}
+                  {alt.isGodTier ? '低於神價線 · ' : ''}{alt.brand} {alt.name}
                 </a>
                 <span class="calc-rec-meta tabular-nums">
                   {getCategoryDisplayMode(alt) === 'value_gap'
@@ -619,10 +669,10 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
                 )}
                 <td>
                   {peer.isGodTier ? (
-                    <span class="badge badge-tier-god">✓ 達神價門檻</span>
+                    <span class="badge badge-tier-god">低於神價線</span>
                   ) : (
                     <span class={`badge ${peerTier.badgeClass} tabular-nums`}>
-                      {peerTier.icon} {peerTier.key === 'fair' ? '日常合理' : '偏貴'}
+                      {peerTier.key === 'fair' ? '日常合理' : '偏貴'}
                     </span>
                   )}
                 </td>
@@ -664,11 +714,14 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
     </p>
 
     <div class="faq-list">
-      {faqs.map((faq) => (
-        <article class="faq-item">
-          <h3 class="faq-question">{faq.question}</h3>
-          <p class="faq-answer">{faq.answer}</p>
-        </article>
+      {faqs.map((faq, idx) => (
+        <details class="faq-item faq-accordion" open={idx === 0}>
+          <summary class="faq-question faq-accordion-summary">
+            <span>{faq.question}</span>
+            <span class="seo-accordion-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <p class="faq-answer faq-accordion-answer">{faq.answer}</p>
+        </details>
       ))}
     </div>
   </section>
@@ -680,7 +733,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
     <div class="sticky-cta-summary">
       <div class="sticky-cta-price-row">
         <span class="sticky-cta-price tabular-nums">NT$ {formatCurrency(product.coupang_price)}</span>
-        <span>{tierVerdict.emoji}</span>
+        {product.isGodTier && <span class="badge badge-tier-god">低於神價線</span>}
       </div>
       <div class="sticky-cta-sub tabular-nums">
         {displayMode === 'value_gap'

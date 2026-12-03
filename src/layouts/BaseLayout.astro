@@ -27,11 +27,6 @@ const navCategories = CATEGORIES;
 
 const siteBase = Astro.site ?? new URL('https://daily-price-calc.pages.dev');
 const canonicalURL = new URL(canonicalPath, siteBase).toString();
-const rawThreadsUrl =
-  (typeof process !== 'undefined' && process.env && process.env.PUBLIC_THREADS_URL) ||
-  import.meta.env.PUBLIC_THREADS_URL ||
-  '';
-const threadsUrl = rawThreadsUrl.trim() || 'https://www.threads.net/@twgoodfinds';
 const adsConfig = getAdsConfig();
 const shouldLoadAdsenseScript =
   adsConfig.enabled &&
@@ -56,7 +51,7 @@ const analyticsConfig = getAnalyticsConfig();
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;800&family=Noto+Serif+TC:wght@700;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
     <meta property="og:locale" content="zh_TW" />
@@ -111,26 +106,15 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
           <span class="brand-badge" aria-hidden="true">算</span>
           <span class="brand-text-wrap">
             <span class="brand-name">酷澎精選比價筆記</span>
-            <span class="brand-tag">台灣二寶媽實算資料庫 · 每日定時同步酷澎官方價格</span>
+            <span class="brand-tag">台灣家用消耗品實算資料庫 · 每日定時同步官方價格</span>
           </span>
         </a>
-        <div class="header-actions">
-          <nav class="header-nav" aria-label="主要分類導覽">
-            <a href="/">全部品項</a>
-            {navCategories.map((cat) => (
-              <a href={`/?category=${encodeURIComponent(cat)}`}>{cat}</a>
-            ))}
-          </nav>
-          <a
-            href={threadsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="header-threads-link"
-            aria-label="追蹤官方 Threads 帳號（另開新視窗）"
-          >
-            <span>官方 Threads ↗</span>
-          </a>
-        </div>
+        <nav class="header-nav" aria-label="主要分類導覽">
+          <a href="/">全部品項</a>
+          {navCategories.map((cat) => (
+            <a href={`/?category=${encodeURIComponent(cat)}`}>{cat}</a>
+          ))}
+        </nav>
       </div>
     </header>
 
@@ -145,22 +129,19 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
       <div class="container footer-stack">
         <div class="footer-inner">
           <div class="footer-identity">
-            <strong>酷澎精選比價筆記｜台灣二寶媽實算資料庫 · 每日定時同步酷澎官方價格</strong>
+            <strong>酷澎精選比價筆記｜台灣家用消耗品實算資料庫</strong>
             <p class="footer-desc">
-              把台灣家庭常買的生活日用、母嬰用品、零食團購、韓系美妝護髮與保健小家電拆成單抽／單顆／單包／單毫升實算，少踩「表面箱購折扣卻買貴」的坑。歡迎追蹤官方 Threads 鎖定每日降價快報。
+              將台灣家庭常購的生活日用、母嬰用品、零食團購、韓系美妝護髮與保健小家電拆算為單抽、單顆、單包與單毫升實價，對照一般通路均價，減少表面折扣帶來的採購誤判。
             </p>
           </div>
           <div class="footer-links">
-            <a href={threadsUrl} target="_blank" rel="noopener noreferrer" class="footer-threads-btn">
-              追蹤官方 Threads ↗
-            </a>
             <a href="/">首頁總覽</a>
             <a href="/sitemap-index.xml">網站地圖</a>
           </div>
         </div>
 
         <section class="footer-disclaimer" aria-label="聯盟行銷與價格聲明">
-          <div class="footer-disclaimer-title">🛡️ 聯盟行銷與價格聲明</div>
+          <div class="footer-disclaimer-title">聯盟行銷與價格聲明</div>
           <p class="footer-disclaimer-text">
             本站為 Coupang 酷澎合作夥伴（Coupang Partners），站內所有購買按鈕與連結皆直接導向 Coupang 酷澎台灣官方頁面結帳出貨，絕不向消費者額外收取任何費用，亦不影響您享有的官方折扣。頁面所顯示之售價與折數為系統定時同步之「價格快照」參考，實際結帳金額、折價券與庫存請以酷澎官方頁面當下顯示為準。
           </p>
@@ -202,10 +183,10 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
             var shareUrl = window.location.origin + '/item/' + itemSlug;
 
             var lines = [
-              '🔥 精算快報｜' + itemName,
-              '💰 酷澎現價：NT$' + coupangPrice + '（較量販省 ' + savingsPct + '%）',
-              '🧮 實算單價：每' + unitName + '只要 NT$' + unitPrice,
-              '👉 完整比價試算：' + shareUrl
+              '精算筆記｜' + itemName,
+              '酷澎現價：NT$' + coupangPrice + '（較一般通路省 ' + savingsPct + '%）',
+              '實算單價：每' + unitName + ' NT$' + unitPrice,
+              '完整比價試算：' + shareUrl
             ];
             var shareText = lines.join('\n');
 
@@ -213,7 +194,7 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
               if (!shareBtn.dataset.originalLabel) {
                 shareBtn.dataset.originalLabel = shareBtn.textContent || '複製分享';
               }
-              shareBtn.textContent = '✓ 已複製，快貼給親友！';
+              shareBtn.textContent = '已複製比價資訊';
               shareBtn.classList.add('is-copied');
               window.clearTimeout(Number(shareBtn.dataset.copyTimer || 0));
               var timerId = window.setTimeout(function () {
