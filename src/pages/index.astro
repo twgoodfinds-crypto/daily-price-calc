@@ -692,8 +692,8 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       const isPromo = card.dataset.promo === 'true';
       const searchCorpus = card.dataset.search || '';
 
-      const matchesCategory = activeCategory === '全部' || cardCat === activeCategory;
-      const matchesSubcat = !activeSubcat || cardSubcat === activeSubcat;
+      const matchesCategory = activeCategory === '全部' ? true : (activeCategory === '🎄 聖誕交換禮物' ? card.dataset.xmas === 'true' : cardCat === activeCategory);
+      const matchesSubcat = !activeSubcat || (activeCategory === '🎄 聖誕交換禮物' ? (card.dataset.giftAudience || '男女通用').trim() : cardSubcat) === activeSubcat;
       const matchesBrand = !activeBrand || cardBrand === activeBrand;
       const matchesGod = !onlyGodTier || isGod;
       const matchesPromo = !onlyPromo || isPromo;
