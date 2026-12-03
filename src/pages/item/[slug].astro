@@ -160,10 +160,13 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
             <span class="badge badge-promo">{product.promo_tag}</span>
           )}
           {product.isGodTier ? (
-            <span class="badge badge-tier-god">低於神價線</span>
+            <span class="badge badge-tier-god tabular-nums">
+              低於神價線（省 {Math.round(product.savingsPercent)}%）
+            </span>
           ) : (
             <span class={`badge ${tierVerdict.badgeClass} tabular-nums`}>
-              {tierVerdict.shortLabel}（一般通路約 NT${regularUnitPriceFormatted}/{product.unit_name}，省 {Math.round(product.savingsPercent)}%）
+              {tierVerdict.shortLabel}
+              {Math.round(product.savingsPercent) > 0 ? `（省 ${Math.round(product.savingsPercent)}%）` : ''}
             </span>
           )}
         </div>

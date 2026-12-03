@@ -12,7 +12,6 @@ import {
   getCategoryDisplayMode,
   getPriceTierVerdict,
   getTaipeiSnapshotTimestamp,
-  getValueGapTags,
 } from '../lib/pricing';
 
 const products = getAllProductsWithMetrics();
@@ -188,19 +187,13 @@ const pageDescription =
         </button>
       </div>
 
-      <div class="view-mode-group" role="group" aria-label="檢視模式切換">
+      <div class="toolbar-aux-actions">
         {promoCount > 0 && (
           <label class="promo-toggle">
             <input type="checkbox" id="promo-only" />
             <span>限時調價 ({promoCount})</span>
           </label>
         )}
-        <button type="button" class="view-mode-btn is-active" data-view-mode="standard" aria-pressed="true">
-          單欄詳盡
-        </button>
-        <button type="button" class="view-mode-btn" data-view-mode="compact" aria-pressed="false">
-          雙欄緊湊
-        </button>
         <button
           type="button"
           id="toolbar-reset-btn"
@@ -225,8 +218,8 @@ const pageDescription =
     {products.map((item, idx) => {
       const displayMode = getCategoryDisplayMode(item);
       const tier = getPriceTierVerdict(item.unitPrice, item.god_tier_unit_price);
-      const valueTags = displayMode === 'value_gap' ? getValueGapTags(item) : [];
       const itemSnapshotTime = formatProductSnapshotTime(item.updated_at, latestSnapshotTime);
+      const roundedSavePct = Math.round(item.savingsPercent);
 
       return (
         <article
@@ -243,125 +236,102 @@ const pageDescription =
           data-discount={item.savingsPercent}
           data-search={`${item.brand} ${item.name} ${item.category} ${item.best_for}`.toLowerCase()}
         >
-          <div class="card-header">
-            <div class="card-header-left">
-              <span class="badge badge-category">{item.category}</span>
-              {item.hasActivePromo && <span class="badge badge-promo">{item.promo_tag}</span>}
-            </div>
+          {/* 第一層：頂部狀態列 */}
+          <div class="aesop-card-top">
+            <span class="aesop-card-cat">{item.category}</span>
             {item.isGodTier ? (
-              <span class="badge badge-tier-god">低於神價線</span>
+              <span class="aesop-status-pill is-god tabular-nums">
+                低於神價線（省 {roundedSavePct}%）
+              </span>
             ) : (
-              <span class={`badge ${tier.badgeClass} tabular-nums`}>
+              <span class={`aesop-status-pill ${tier.key === 'fair' ? 'is-fair' : 'is-high'} tabular-nums`}>
                 {tier.key === 'fair' ? '日常合理價' : '高於均價'}
+                {roundedSavePct > 0 ? `（省 ${roundedSavePct}%）` : ''}
               </span>
             )}
           </div>
 
-          <a
-            href={`/item/${item.slug}`}
-            class="card-thumb-link"
-            aria-label={`查看 ${item.brand} ${item.name} 詳細規格與比價試算`}
-          >
-            <ProductThumb product={item} variant="card" eager={idx < 6} />
-          </a>
+          {/* 第二層：商品視覺與標題 */}
+          <div class="aesop-card-visual-block">
+            <a
+              href={`/item/${item.slug}`}
+              class="aesop-thumb-link"
+              aria-label={`查看 ${item.brand} ${item.name} 詳細規格與比價試算`}
+            >
+              <ProductThumb product={item} variant="card" eager={idx < 6} />
+            </a>
 
-          <div class="card-title-group">
-            <span class="card-brand">{item.brand}</span>
-            <h2 class="card-title">
-              <a href={`/item/${item.slug}`}>{item.name}</a>
-            </h2>
-            <p class="card-spec tabular-nums">
-              {displayMode === 'value_gap' ? (
-                item.unit_name === '台' ? (
-                  <>單台實用家電 · 酷澎通路比價</>
+            <div class="aesop-card-identity">
+              <span class="aesop-brand">{item.brand}</span>
+              <h2 class="aesop-title">
+                <a href={`/item/${item.slug}`}>{item.name}</a>
+              </h2>
+              <p class="aesop-spec tabular-nums">
+                {displayMode === 'value_gap' ? (
+                  item.unit_name === '台' ? (
+                    <>單台實用家電 · 酷澎通路比價</>
+                  ) : item.pack_count > 1 ? (
+                    <>{item.pack_count} 入組 · 單入 {item.units_per_pack} {item.unit_name}</>
+                  ) : (
+                    <>規格容量 · {formatCurrency(item.total_units)} {item.unit_name}</>
+                  )
                 ) : item.pack_count > 1 ? (
-                  <>{item.pack_count} 入組（單入 {item.units_per_pack} {item.unit_name}）</>
+                  <>
+                    {item.pack_count} 組 × {item.units_per_pack} {item.unit_name} · 共{' '}
+                    {formatCurrency(item.total_units)} {item.unit_name}
+                  </>
                 ) : (
-                  <>規格容量 · {formatCurrency(item.total_units)} {item.unit_name}</>
-                )
-              ) : item.pack_count > 1 ? (
+                  <>
+                    單件裝 · 共 {formatCurrency(item.total_units)} {item.unit_name}
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+
+          {/* 第三層：核心單價精算區（單行橫向排版） */}
+          <div class="aesop-price-ledger">
+            <div class="aesop-price-main tabular-nums">
+              {displayMode === 'value_gap' && item.total_units === 1 ? (
                 <>
-                  {item.pack_count} 組 × {item.units_per_pack} {item.unit_name} · 共{' '}
-                  {formatCurrency(item.total_units)} {item.unit_name}
+                  <span class="aesop-price-num">NT$ {formatCurrency(item.coupang_price)}</span>
+                  <span class="aesop-price-unit">/ {item.unit_name}</span>
+                </>
+              ) : displayMode === 'value_gap' ? (
+                <>
+                  <span class="aesop-price-num">NT$ {formatCurrency(item.coupang_price)}</span>
+                  <span class="aesop-price-unit">/ {item.pack_count > 1 ? `${item.pack_count}入` : '組'}</span>
                 </>
               ) : (
                 <>
-                  單件裝 · 共 {formatCurrency(item.total_units)} {item.unit_name}
+                  <span class="aesop-price-num">NT$ {formatUnitPrice(item.unitPrice)}</span>
+                  <span class="aesop-price-unit">/ {item.unit_name}</span>
                 </>
               )}
-            </p>
-          </div>
-
-          <div class="card-data-core">
-            {displayMode === 'value_gap' ? (
-              <div class="data-core-split">
-                <div class="data-core-left">
-                  <span class="data-core-label">酷澎實算現價</span>
-                  <div class="unit-price-main tabular-nums">
-                    <span class="unit-price-currency">NT$</span>
-                    <span class="unit-price-value">{formatCurrency(item.coupang_price)}</span>
-                  </div>
-                </div>
-                <div class="data-core-right tabular-nums">
-                  <span class="data-core-label">一般通路均價</span>
-                  <span class="regular-price-strike">NT$ {formatCurrency(item.regular_price)}</span>
-                  <span class="badge badge-save">-{formatPercent(item.savingsPercent)}%</span>
-                </div>
-              </div>
-            ) : (
-              <div class="data-core-split">
-                <div class="data-core-left">
-                  <span class="data-core-label">
-                    {displayMode === 'supplement'
-                      ? `酷澎每${item.unit_name}成本`
-                      : `酷澎實算每${item.unit_name}單價`}
-                  </span>
-                  <div class="unit-price-main tabular-nums">
-                    <span class="unit-price-currency">NT$</span>
-                    <span class="unit-price-value">{formatUnitPrice(item.unitPrice)}</span>
-                    <span class="unit-price-unit">/{item.unit_name}</span>
-                  </div>
-                </div>
-                <div class="data-core-right tabular-nums">
-                  <span class="data-core-label">一般通路均價</span>
-                  <span class="regular-price-strike">
-                    NT$ {formatUnitPrice(item.regularUnitPrice)}/{item.unit_name}
-                  </span>
-                  <span class="badge badge-save">-{Math.round(item.savingsPercent)}%</span>
-                </div>
-              </div>
-            )}
-
-            <div class="data-core-foot tabular-nums">
-              <div class="coupang-total-meta">
-                {displayMode !== 'value_gap' && (
-                  <span>
-                    酷澎整組 <strong>NT$ {formatCurrency(item.coupang_price)}</strong>
-                    <span class="regular-total-strike">NT$ {formatCurrency(item.regular_price)}</span>
-                  </span>
-                )}
-                {item.priceDropAmount > 0 && (
-                  <span class="price-drop-tag">較前次降 NT${formatCurrency(item.priceDropAmount)}</span>
-                )}
-              </div>
-              <span class="card-snapshot-time">快照 {itemSnapshotTime}</span>
             </div>
 
-            {displayMode === 'value_gap' && valueTags.length > 0 && (
-              <div class="value-tags-row" aria-label="核心規格亮點">
-                {valueTags.map((tag) => (
-                  <span class="value-tag-pill">{tag}</span>
-                ))}
-              </div>
-            )}
+            <div class="aesop-price-compare tabular-nums">
+              <span class="aesop-regular-line">
+                一般通路均價{' '}
+                <s class="aesop-strike">
+                  NT$ {displayMode === 'value_gap'
+                    ? formatCurrency(item.regular_price)
+                    : formatUnitPrice(item.regularUnitPrice)}
+                </s>
+              </span>
+              <span class="aesop-bundle-line">
+                整組 NT$ {formatCurrency(item.coupang_price)}（原價 NT$ {formatCurrency(item.regular_price)}）
+              </span>
+            </div>
           </div>
 
-          <div class="card-actions">
+          {/* 第四層：Aesop 質感行動按鈕 */}
+          <div class="aesop-card-footer">
             <a
               href={item.coupang_affiliate_url}
               target="_blank"
               rel="nofollow sponsored noopener noreferrer"
-              class="btn btn-cta"
+              class="aesop-cta-btn"
               aria-label={`查看酷澎即時價格 ${item.brand} ${item.name}（現價 NT$${formatCurrency(item.coupang_price)}，另開新視窗）`}
               data-track-affiliate
               data-placement="home_card"
@@ -374,30 +344,15 @@ const pageDescription =
             >
               查看酷澎即時價格 →
             </a>
-            <div class="card-sub-actions">
+            <div class="aesop-footer-meta">
               <a
                 href={`/item/${item.slug}`}
-                class="card-text-link"
-                aria-label={`查看 ${item.brand} ${item.name} 單價拆解與比價 FAQ`}
+                class="aesop-detail-link"
+                aria-label={`查看 ${item.brand} ${item.name} 單價拆解與用量試算`}
               >
-                查看單價拆解與比價 FAQ
+                查看單價拆解與用量試算
               </a>
-              <button
-                type="button"
-                class="btn-share-copy"
-                data-share-copy
-                data-placement="home_card"
-                data-item-slug={item.slug}
-                data-item-name={`${item.brand} ${item.name}`}
-                data-item-category={item.category}
-                data-item-price={formatCurrency(item.coupang_price)}
-                data-item-unit-price={formatUnitPrice(item.unitPrice)}
-                data-item-unit-name={item.unit_name}
-                data-item-savings-pct={String(Math.round(item.savingsPercent))}
-                aria-label={`複製 ${item.brand} ${item.name} 的比價分享文字`}
-              >
-                複製分享
-              </button>
+              <span class="aesop-snapshot-note tabular-nums">快照 {itemSnapshotTime}</span>
             </div>
           </div>
         </article>
@@ -418,7 +373,6 @@ const pageDescription =
 <script>
   const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-category]'));
   const sortButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-sort-mode]'));
-  const viewModeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-view-mode]'));
   const godTierCheckbox = document.getElementById('nav-god-tier-only');
   const promoCheckbox = document.getElementById('promo-only');
   const keywordInput = document.getElementById('nav-keyword-search');
@@ -540,7 +494,7 @@ const pageDescription =
     }
 
     const hasActiveFilter =
-      activeCategory !== '全部' || onlyGodTier || onlyPromo || keyword.length > 0 || sortMode !== 'default';
+      activeCategory !== '全部' || onlyGodTier || onlyPromo || keyword.length > 0 || sortMode !== 'god-first';
     if (toolbarResetBtn) {
       toolbarResetBtn.hidden = !hasActiveFilter;
     }
@@ -637,20 +591,6 @@ const pageDescription =
       syncSortButtons();
       applyFiltersAndSort();
       emitFilterEvent('sort_select');
-    });
-  });
-
-  viewModeButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mode = btn.getAttribute('data-view-mode') || 'standard';
-      viewModeButtons.forEach((b) => {
-        const isMatch = b === btn;
-        b.classList.toggle('is-active', isMatch);
-        b.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-      });
-      if (grid) {
-        grid.classList.toggle('is-compact-grid', mode === 'compact');
-      }
     });
   });
 
