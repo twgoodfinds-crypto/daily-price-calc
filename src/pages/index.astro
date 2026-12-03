@@ -376,6 +376,31 @@ const pageDescription =
   let activeSubcat = '';
   let activeBrand = '';
   let activeSortMode = 'god-first';
+  let activeBudget = '';
+  const sidebarBudgetGroup = document.getElementById('sidebar-budget-group');
+  const sidebarBudgetList = document.getElementById('sidebar-budget-list');
+  const BUDGET_TIERS = [
+    { id: 'under-300', label: ' 以下' },
+    { id: '300-500', label: '–500' },
+    { id: '500-1000', label: '–1000' },
+    { id: 'over-1000', label: ' 以上' },
+  ];
+
+  function matchesBudgetTier(price: number, tierId: string): boolean {
+    if (!tierId) return true;
+    if (tierId === 'under-300') return price < 300;
+    if (tierId === '300-500') return price >= 300 && price <= 500;
+    if (tierId === '500-1000') return price > 500 && price <= 1000;
+    if (tierId === 'over-1000') return price > 1000;
+    return true;
+  }
+
+  function handleBudgetSelect(tierId: string) {
+    activeBudget = activeBudget === tierId ? '' : tierId;
+    syncSubfilterSelectionUI();
+    applyFiltersAndSort();
+    emitFilterEvent('budget_select');
+  }
 
   const params = new URLSearchParams(window.location.search);
   const queryCategory = params.get('category');
@@ -441,6 +466,8 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       activeSubcat = subcat;
       if (activeBrand && !hasIntersectionInCategory(activeCategory, activeSubcat, activeBrand)) {
         activeBrand = '';
+        activeBudget = '';
+    activeBudget = '';
       }
     }
     syncSubfilterSelectionUI();
@@ -451,6 +478,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
   function handleBrandSelect(brand: string) {
     if (activeBrand === brand) {
       activeBrand = '';
+    activeBudget = '';
     } else {
       activeBrand = brand;
       if (activeSubcat && !hasIntersectionInCategory(activeCategory, activeSubcat, activeBrand)) {
@@ -466,13 +494,14 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
     if (!activeSubcat && !activeBrand) return;
     activeSubcat = '';
     activeBrand = '';
+    activeBudget = '';
     syncSubfilterSelectionUI();
     applyFiltersAndSort();
     emitFilterEvent('subfilter_clear');
   }
 
   function syncSubfilterSelectionUI() {
-    const hasSub = Boolean(activeSubcat || activeBrand);
+    const hasSub = Boolean(activeSubcat || activeBrand || activeBudget);
     if (sidebarClearBtn) {
       sidebarClearBtn.hidden = !hasSub;
     }
@@ -697,6 +726,8 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       const matchesBrand = !activeBrand || cardBrand === activeBrand;
       const matchesGod = !onlyGodTier || isGod;
       const matchesPromo = !onlyPromo || isPromo;
+      const cardPrice = Number(card.dataset.coupangPrice || 0);
+      const matchesBudget = activeCategory !== '🎄 聖誕交換禮物' || matchesBudgetTier(cardPrice, activeBudget);
       const matchesKeyword = !keyword || searchCorpus.includes(keyword);
 
       const isVisible =
@@ -739,6 +770,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
       activeCategory !== '全部' ||
       Boolean(activeSubcat) ||
       Boolean(activeBrand) ||
+      Boolean(activeBudget) ||
       onlyGodTier ||
       onlyPromo ||
       keyword.length > 0 ||
@@ -802,6 +834,8 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
         activeCategory = nextCat;
         activeSubcat = '';
         activeBrand = '';
+        activeBudget = '';
+    activeBudget = '';
       }
       syncCategoryButtons();
       syncCategoryUrl();
@@ -822,6 +856,8 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
           activeCategory = nextCat;
           activeSubcat = '';
           activeBrand = '';
+        activeBudget = '';
+    activeBudget = '';
         }
         syncCategoryButtons();
         syncCategoryUrl();
@@ -862,6 +898,7 @@ function hasIntersectionInCategory(cat: string, subcat: string, brand: string): 
     activeCategory = '全部';
     activeSubcat = '';
     activeBrand = '';
+    activeBudget = '';
     activeSortMode = 'god-first';
     if (godTierCheckbox instanceof HTMLInputElement) godTierCheckbox.checked = false;
     if (promoCheckbox instanceof HTMLInputElement) promoCheckbox.checked = false;
