@@ -258,6 +258,53 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
           </div>
         )}
 
+        <section
+          class="usage-calc-card"
+          aria-label="互動式家庭用量試算器"
+          data-usage-calc
+          data-coupang-price={product.coupang_price}
+          data-regular-price={product.regular_price}
+          data-pack-count={product.pack_count > 1 ? product.pack_count : 1}
+        >
+          <div class="usage-calc-header">
+            <h2 class="usage-calc-title">互動式家庭用量試算器</h2>
+            <p class="usage-calc-sub">
+              {product.pack_count > 1
+                ? `你家平均幾天用完 1 包／1 份？（本組共 ${product.pack_count} 入）`
+                : '你家平均幾天補貨 1 次？'}
+            </p>
+          </div>
+
+          <div class="usage-presets" role="group" aria-label="常見用量天數快捷鍵">
+            <button type="button" class="usage-preset-btn" data-days="3">3 天</button>
+            <button type="button" class="usage-preset-btn is-active" data-days="7">7 天</button>
+            <button type="button" class="usage-preset-btn" data-days="14">14 天</button>
+            <button type="button" class="usage-preset-btn" data-days="30">30 天</button>
+          </div>
+
+          <div class="usage-slider-row">
+            <input
+              type="range"
+              id="family-usage-slider"
+              class="usage-slider"
+              min="1"
+              max="60"
+              value="7"
+              aria-label="設定平均幾天用完 1 單位"
+            />
+            <span id="family-usage-days-badge" class="usage-days-badge tabular-nums">每 7 天</span>
+          </div>
+
+          <div class="usage-result-banner" aria-live="polite">
+            <span class="usage-result-label" id="family-usage-summary">
+              預估一年買酷澎可幫家裡省下
+            </span>
+            <strong class="usage-result-amount tabular-nums" id="family-usage-savings">
+              NT$ {formatCurrency(Math.round((365 / (7 * (product.pack_count > 1 ? product.pack_count : 1))) * Math.max(0, product.regular_price - product.coupang_price)))}
+            </strong>
+          </div>
+        </section>
+
         <ul class="feature-list" aria-label="商品規格亮點">
           {product.features.map((feat) => (
             <li>{feat}</li>
@@ -1045,4 +1092,46 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
   });
 
   updateCalculator();
+
+  // Interactive Family Usage Calculator
+  const usageCalcRoot = document.querySelector<HTMLElement>('[data-usage-calc]');
+  const usageSlider = document.getElementById('family-usage-slider');
+  const usageDaysBadge = document.getElementById('family-usage-days-badge');
+  const usageSavingsEl = document.getElementById('family-usage-savings');
+  const usageSummaryEl = document.getElementById('family-usage-summary');
+  const usagePresetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.usage-preset-btn'));
+
+  function updateUsageCalc(days: number) {
+    if (!usageCalcRoot) return;
+    const coupangPrice = Number(usageCalcRoot.dataset.coupangPrice || 0);
+    const regularPrice = Number(usageCalcRoot.dataset.regularPrice || 0);
+    const packCount = Math.max(1, Number(usageCalcRoot.dataset.packCount || 1));
+    const perOrderSavings = Math.max(0, regularPrice - coupangPrice);
+    const daysPerOrder = days * packCount;
+    const ordersPerYear = 365 / daysPerOrder;
+    const annualSavings = Math.round(ordersPerYear * perOrderSavings);
+
+    if (usageDaysBadge) usageDaysBadge.textContent = `每 ${days} 天`;
+    if (usageSavingsEl) usageSavingsEl.textContent = `NT$ ${annualSavings.toLocaleString('en-US')}`;
+    if (usageSummaryEl) {
+      usageSummaryEl.textContent = `一年約補貨 ${ordersPerYear.toFixed(1)} 次 · 在酷澎買可省下`;
+    }
+    usagePresetBtns.forEach((btn) => {
+      btn.classList.toggle('is-active', Number(btn.dataset.days) === days);
+    });
+  }
+
+  if (usageSlider instanceof HTMLInputElement) {
+    usageSlider.addEventListener('input', () => {
+      updateUsageCalc(Number(usageSlider.value) || 7);
+    });
+    usagePresetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = Number(btn.dataset.days) || 7;
+        usageSlider.value = String(d);
+        updateUsageCalc(d);
+      });
+    });
+    updateUsageCalc(Number(usageSlider.value) || 7);
+  }
 </script>

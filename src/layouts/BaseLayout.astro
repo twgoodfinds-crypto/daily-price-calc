@@ -102,19 +102,34 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
     <a href="#main-content" class="skip-link">跳到主要內容</a>
     <header class="site-header">
       <div class="container header-inner">
-        <a href="/" class="brand-link">
+        <a href="/" class="brand-link" aria-label="酷澎精選比價筆記首頁">
           <span class="brand-badge" aria-hidden="true">算</span>
           <span class="brand-text-wrap">
             <span class="brand-name">酷澎精選比價筆記</span>
-            <span class="brand-tag">台灣家用消耗品實算資料庫 · 每日定時同步官方價格</span>
           </span>
         </a>
-        <nav class="header-nav" aria-label="主要分類導覽">
-          <a href="/">全部品項</a>
-          {navCategories.map((cat) => (
-            <a href={`/?category=${encodeURIComponent(cat)}`}>{cat}</a>
-          ))}
-        </nav>
+
+        <div class="header-actions">
+          <div class="nav-search-wrap">
+            <svg class="nav-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="nav-keyword-search"
+              class="nav-search-input"
+              placeholder="搜尋品牌或品項..."
+              aria-label="搜尋品牌或商品關鍵字"
+            />
+          </div>
+
+          <label class="nav-god-toggle" title="只看低於神價線商品">
+            <input type="checkbox" id="nav-god-tier-only" class="nav-god-checkbox" />
+            <span class="nav-god-switch" aria-hidden="true"></span>
+            <span class="nav-god-label">只看神價</span>
+          </label>
+        </div>
       </div>
     </header>
 
@@ -271,6 +286,25 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
             unit_price: Number(viewEl.dataset.coupangUnitPrice || 0) || 0,
             is_god_tier: viewEl.dataset.itemGodTier === 'true',
           });
+        }
+        var isHomePage = window.location.pathname === '/' || window.location.pathname === '/index.html';
+        if (!isHomePage) {
+          var navSearch = document.getElementById('nav-keyword-search');
+          var navGod = document.getElementById('nav-god-tier-only');
+          if (navSearch instanceof HTMLInputElement) {
+            navSearch.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                var q = navSearch.value.trim();
+                window.location.href = q ? '/?q=' + encodeURIComponent(q) : '/';
+              }
+            });
+          }
+          if (navGod instanceof HTMLInputElement) {
+            navGod.addEventListener('change', function () {
+              window.location.href = navGod.checked ? '/?god=1' : '/';
+            });
+          }
         }
       })();
     </script>

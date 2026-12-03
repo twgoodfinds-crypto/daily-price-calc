@@ -60,47 +60,99 @@ const pageDescription =
       </p>
     </div>
 
-    <aside class="hero-ledger" aria-label="站內統計摘要">
-      <div class="ledger-rows">
-        <div class="ledger-row">
-          <span class="ledger-label">收錄實算品項</span>
-          <strong class="ledger-val tabular-nums">{products.length} 項</strong>
+    <aside class="spotlight-card" aria-label="今日單價冠軍舞台卡">
+      <div class="spotlight-top-row">
+        <span class="spotlight-kicker">今日單價冠軍 · {spotlightDeal.category}</span>
+        <span class="spotlight-save-pill tabular-nums">省 {Math.round(spotlightDeal.savingsPercent)}%</span>
+      </div>
+
+      <div class="spotlight-title-row">
+        <a href={`/item/${spotlightDeal.slug}`} class="spotlight-thumb" aria-label={`查看 ${spotlightDeal.brand} ${spotlightDeal.name}`}>
+          <ProductThumb product={spotlightDeal} variant="card" eager={true} />
+        </a>
+        <div>
+          <h2 class="spotlight-name">
+            <a href={`/item/${spotlightDeal.slug}`}>{spotlightDeal.brand} {spotlightDeal.name}</a>
+          </h2>
+          <p class="spotlight-spec tabular-nums">
+            {spotlightDeal.pack_count > 1
+              ? `${spotlightDeal.pack_count} 組 × ${spotlightDeal.units_per_pack} ${spotlightDeal.unit_name}`
+              : `${formatCurrency(spotlightDeal.total_units)} ${spotlightDeal.unit_name}`}
+          </p>
         </div>
-        <div class="ledger-row">
-          <span class="ledger-label">低於神價線</span>
-          <strong class="ledger-val is-god tabular-nums">{godTierCount} 項</strong>
+      </div>
+
+      <div class="spotlight-price-stage">
+        <div class="spotlight-unit-price tabular-nums">
+          {spotlightDisplayMode === 'value_gap' ? (
+            <>NT$ {formatCurrency(spotlightDeal.coupang_price)}</>
+          ) : (
+            <>
+              NT$ {formatUnitPrice(spotlightDeal.unitPrice)}
+              <small>/{spotlightDeal.unit_name}</small>
+            </>
+          )}
         </div>
-        <div class="ledger-row">
-          <span class="ledger-label">最高價差幅度</span>
-          <strong class="ledger-val is-save tabular-nums">{formatPercent(maxDiscount)}%</strong>
+        <span class="spotlight-total-note tabular-nums">
+          整組 NT$ {formatCurrency(spotlightDeal.coupang_price)}（市價 NT$ {formatCurrency(spotlightDeal.regular_price)}）
+        </span>
+      </div>
+
+      <div class="price-gap-bars" aria-label="視覺價格對比">
+        <div class="gap-bar-row">
+          <div class="gap-bar-head tabular-nums">
+            <span>一般賣場均價</span>
+            <strong>
+              {spotlightDisplayMode === 'value_gap'
+                ? `NT$ ${formatCurrency(spotlightDeal.regular_price)}`
+                : `NT$ ${formatUnitPrice(spotlightDeal.regularUnitPrice)}/${spotlightDeal.unit_name}`}
+            </strong>
+          </div>
+          <div class="gap-bar-track">
+            <div class="gap-bar-fill is-regular"></div>
+          </div>
         </div>
-        <div class="ledger-row">
-          <span class="ledger-label">價格快照</span>
-          <strong class="ledger-val ledger-val-date tabular-nums">{latestSnapshotTime}</strong>
+        <div class="gap-bar-row">
+          <div class="gap-bar-head is-coupang tabular-nums">
+            <span>酷澎實算單價</span>
+            <strong>
+              {spotlightDisplayMode === 'value_gap'
+                ? `NT$ ${formatCurrency(spotlightDeal.coupang_price)}`
+                : `NT$ ${formatUnitPrice(spotlightDeal.unitPrice)}/${spotlightDeal.unit_name}`}
+            </strong>
+          </div>
+          <div class="gap-bar-track">
+            <div class="gap-bar-fill is-coupang" style={`width: ${spotlightBarRatio}%`}></div>
+          </div>
         </div>
+      </div>
+
+      <div class="spotlight-actions">
+        <a
+          href={spotlightDeal.coupang_affiliate_url}
+          target="_blank"
+          rel="nofollow sponsored noopener noreferrer"
+          class="spotlight-cta"
+          data-track-affiliate
+          data-placement="home_spotlight"
+          data-item-slug={spotlightDeal.slug}
+          data-item-name={`${spotlightDeal.brand} ${spotlightDeal.name}`}
+          data-item-category={spotlightDeal.category}
+          data-item-price={spotlightDeal.coupang_price}
+          data-item-unit-price={formatUnitPrice(spotlightDeal.unitPrice)}
+          data-item-god-tier={spotlightDeal.isGodTier ? 'true' : 'false'}
+        >
+          前往酷澎看最新價 ↗
+        </a>
+        <a href={`/item/${spotlightDeal.slug}`} class="spotlight-detail-link">
+          試算拆解
+        </a>
       </div>
     </aside>
   </section>
 
-  <section class="top-deals-strip" aria-label="本週實省精選前 3 名">
-    <span class="top-deals-label">本週實省精選 TOP 3</span>
-    <div class="top-deals-pills">
-      {top3Deals.map((deal, rankIdx) => (
-        <a
-          href={`/item/${deal.slug}`}
-          class="top-deal-pill"
-          aria-label={`第 ${rankIdx + 1} 名：${deal.brand} ${deal.name}，較一般通路省 ${Math.round(deal.savingsPercent)}%`}
-        >
-          <span class="top-deal-rank tabular-nums">0{rankIdx + 1}</span>
-          <span class="top-deal-name">{deal.brand} {deal.name}</span>
-          <span class="top-deal-save tabular-nums">-{Math.round(deal.savingsPercent)}%</span>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <section class="toolbar" aria-label="商品篩選與排序">
-    <div class="filter-pills" role="group" aria-label="依商品分類篩選">
+  <section class="toolbar-v2" aria-label="商品篩選與排序">
+    <div class="filter-pills filter-pills-scroll" role="group" aria-label="依商品分類篩選">
       <button
         type="button"
         class="filter-btn is-active"
@@ -123,44 +175,42 @@ const pageDescription =
       ))}
     </div>
 
-    <div class="toolbar-controls">
-      <label class="god-toggle">
-        <input type="checkbox" id="god-tier-only" />
-        <span>只看低於神價線</span>
-      </label>
+    <div class="controls-bar-v2">
+      <div class="segmented-control" role="group" aria-label="排序方式">
+        <button type="button" class="segmented-btn is-active" data-sort-mode="god-first" aria-pressed="true">
+          神價推薦
+        </button>
+        <button type="button" class="segmented-btn" data-sort-mode="unit-asc" aria-pressed="false">
+          單位單價最低
+        </button>
+        <button type="button" class="segmented-btn" data-sort-mode="discount-desc" aria-pressed="false">
+          省最多 %
+        </button>
+      </div>
 
-      {promoCount > 0 && (
-        <label class="promo-toggle">
-          <input type="checkbox" id="promo-only" />
-          <span>限時調價 ({promoCount})</span>
-        </label>
-      )}
-
-      <input
-        type="search"
-        id="keyword-search"
-        class="control-input"
-        placeholder="搜尋品牌或商品關鍵字..."
-        aria-label="搜尋品牌或商品關鍵字"
-      />
-
-      <select id="sort-select" class="control-select" aria-label="排序方式">
-        <option value="default">預設順序</option>
-        <option value="unit-asc">每單位單價：由低到高</option>
-        <option value="total-asc">酷澎結帳價：由低到高</option>
-        <option value="discount-desc">較市價省 %：由高到低</option>
-        <option value="god-first">低於神價線優先</option>
-      </select>
-
-      <button
-        type="button"
-        id="toolbar-reset-btn"
-        class="reset-inline-btn"
-        hidden
-        aria-label="重設所有分類、勾選與關鍵字篩選"
-      >
-        重設篩選
-      </button>
+      <div class="view-mode-group" role="group" aria-label="檢視模式切換">
+        {promoCount > 0 && (
+          <label class="promo-toggle">
+            <input type="checkbox" id="promo-only" />
+            <span>限時調價 ({promoCount})</span>
+          </label>
+        )}
+        <button type="button" class="view-mode-btn is-active" data-view-mode="standard" aria-pressed="true">
+          單欄詳盡
+        </button>
+        <button type="button" class="view-mode-btn" data-view-mode="compact" aria-pressed="false">
+          雙欄緊湊
+        </button>
+        <button
+          type="button"
+          id="toolbar-reset-btn"
+          class="reset-inline-btn"
+          hidden
+          aria-label="重設所有分類、勾選與關鍵字篩選"
+        >
+          重設篩選
+        </button>
+      </div>
     </div>
   </section>
 
@@ -367,10 +417,11 @@ const pageDescription =
 
 <script>
   const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-category]'));
-  const godTierCheckbox = document.getElementById('god-tier-only');
+  const sortButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-sort-mode]'));
+  const viewModeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-view-mode]'));
+  const godTierCheckbox = document.getElementById('nav-god-tier-only');
   const promoCheckbox = document.getElementById('promo-only');
-  const keywordInput = document.getElementById('keyword-search');
-  const sortSelect = document.getElementById('sort-select');
+  const keywordInput = document.getElementById('nav-keyword-search');
   const grid = document.getElementById('product-grid');
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.product-card'));
   const visibleCountText = document.getElementById('visible-count-text');
@@ -381,6 +432,7 @@ const pageDescription =
   const toolbarResetBtn = document.getElementById('toolbar-reset-btn');
 
   let activeCategory = '全部';
+  let activeSortMode = 'god-first';
 
   const params = new URLSearchParams(window.location.search);
   const queryCategory = params.get('category');
@@ -389,6 +441,14 @@ const pageDescription =
     filterButtons.some((btn) => btn.getAttribute('data-filter-category') === queryCategory)
   ) {
     activeCategory = queryCategory;
+  }
+  const queryKeyword = params.get('q');
+  if (queryKeyword && keywordInput instanceof HTMLInputElement) {
+    keywordInput.value = queryKeyword;
+  }
+  const queryGod = params.get('god');
+  if (queryGod === '1' && godTierCheckbox instanceof HTMLInputElement) {
+    godTierCheckbox.checked = true;
   }
 
   function syncCategoryButtons() {
@@ -400,12 +460,21 @@ const pageDescription =
     });
   }
 
+  function syncSortButtons() {
+    sortButtons.forEach((btn) => {
+      const mode = btn.getAttribute('data-sort-mode');
+      const isMatch = mode === activeSortMode;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+  }
+
   function applyFiltersAndSort() {
     const onlyGodTier = godTierCheckbox instanceof HTMLInputElement && godTierCheckbox.checked;
     const onlyPromo = promoCheckbox instanceof HTMLInputElement && promoCheckbox.checked;
     const keyword =
       keywordInput instanceof HTMLInputElement ? keywordInput.value.trim().toLowerCase() : '';
-    const sortMode = sortSelect instanceof HTMLSelectElement ? sortSelect.value : 'default';
+    const sortMode = activeSortMode;
 
     const sortedCards = [...cards].sort((a, b) => {
       if (sortMode === 'unit-asc') {
@@ -500,7 +569,7 @@ const pageDescription =
     const onlyGod = godTierCheckbox instanceof HTMLInputElement && godTierCheckbox.checked;
     const hasKeyword =
       keywordInput instanceof HTMLInputElement && keywordInput.value.trim().length > 0;
-    const sortMode = sortSelect instanceof HTMLSelectElement ? sortSelect.value : 'default';
+    const sortMode = activeSortMode;
     track('filter_products', {
       trigger,
       filter_category: activeCategory,
@@ -562,18 +631,37 @@ const pageDescription =
       keywordTrackTimer = window.setTimeout(() => emitFilterEvent('keyword_search'), 800);
     }
   });
-  sortSelect?.addEventListener('change', () => {
-    applyFiltersAndSort();
-    emitFilterEvent('sort_select');
+  sortButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeSortMode = btn.getAttribute('data-sort-mode') || 'god-first';
+      syncSortButtons();
+      applyFiltersAndSort();
+      emitFilterEvent('sort_select');
+    });
+  });
+
+  viewModeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-view-mode') || 'standard';
+      viewModeButtons.forEach((b) => {
+        const isMatch = b === btn;
+        b.classList.toggle('is-active', isMatch);
+        b.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+      });
+      if (grid) {
+        grid.classList.toggle('is-compact-grid', mode === 'compact');
+      }
+    });
   });
 
   function resetAllFilters() {
     activeCategory = '全部';
+    activeSortMode = 'god-first';
     if (godTierCheckbox instanceof HTMLInputElement) godTierCheckbox.checked = false;
     if (promoCheckbox instanceof HTMLInputElement) promoCheckbox.checked = false;
     if (keywordInput instanceof HTMLInputElement) keywordInput.value = '';
-    if (sortSelect instanceof HTMLSelectElement) sortSelect.value = 'default';
     syncCategoryButtons();
+    syncSortButtons();
     syncCategoryUrl();
     applyFiltersAndSort();
     emitFilterEvent('reset_all');
@@ -583,5 +671,6 @@ const pageDescription =
   toolbarResetBtn?.addEventListener('click', resetAllFilters);
 
   syncCategoryButtons();
+  syncSortButtons();
   applyFiltersAndSort();
 </script>
