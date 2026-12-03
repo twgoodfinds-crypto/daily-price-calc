@@ -12,10 +12,10 @@ import {
 
 const products = getAllProductsWithMetrics();
 const promoCount = products.filter((item) => item.hasActivePromo).length;
-const XMAS_GIFT_RE = /聖誕|交換禮物|禮物|禮盒|倒數日曆|棒棒糖/;
-const FEMALE_GIFT_RE = /護手霜|香氛|蠟燭|擴香|面膜|美妝|玫瑰麝香|寶可夢|KUROMI|Hello Kitty/i;
-const MALE_GIFT_RE = /保溫杯|行動電源|快充|濾掛咖啡|咖啡禮盒|茶禮|茶葉|刮鬍|3C/i;
-const XMAS_EXCLUDE_RE = /尿布|紙尿褲|拉拉褲|晚安褲|嬰兒|寶寶|新生兒|奶瓶|吸乳器|圍兜|兒童/;
+const XMAS_GIFT_RE = /聖誕|交換禮物|禮物|禮盒|倒數日曆|棒棒糖|行動電源|快充|保溫杯|隨行杯|擴香|香氛|蠟燭|護手霜|唇膜|筋膜槍|按摩|暖風機|加濕器|融蠟燈|巧克力|曲奇|堅果|咖啡|茶葉/i;
+const XMAS_EXCLUDE_RE = /尿布|紙尿褲|拉拉褲|晚安褲|嬰兒|寶寶|新生兒|奶瓶|吸乳器|圍兜|兒童|濕紙巾|柔濕巾|衛生紙|洗衣精|洗衣膠囊|垃圾袋|保鮮膜/;
+const FEMALE_GIFT_RE = /護手霜|香氛|蠟燭|擴香|面膜|美妝|唇膜|融蠟燈|玫瑰麝香|寶可夢|KUROMI|Hello Kitty/i;
+const MALE_GIFT_RE = /保溫杯|隨行杯|行動電源|快充|濾掛咖啡|咖啡|茶禮|茶葉|筋膜槍|按摩|暖風機|刮鬍|3C/i;
 function isChristmasGift(item: (typeof products)[number]): boolean {
   if (item.category === '母嬰用品') return false;
   const text = [item.name, item.brand, item.best_for ?? '', ...(item.features ?? [])].join(' ');
