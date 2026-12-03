@@ -12,19 +12,83 @@ import {
 
 const products = getAllProductsWithMetrics();
 const promoCount = products.filter((item) => item.hasActivePromo).length;
-const spotlightDeal = [...products].sort((a, b) => b.savingsPercent - a.savingsPercent)[0];
-const spotlightDisplayMode = getCategoryDisplayMode(spotlightDeal);
-const spotlightBarRatio = Math.max(
-  18,
-  Math.min(
-    90,
-    Math.round(
-      ((spotlightDisplayMode === 'value_gap'
-        ? spotlightDeal.coupang_price / spotlightDeal.regular_price
-        : spotlightDeal.unitPrice / spotlightDeal.regularUnitPrice) || 0.6) * 100,
-    ),
-  ),
-);
+
+function inferProductSubcat(item: (typeof products)[number]): string {
+  const text = `${item.name} ${item.best_for ?? ''}`;
+  if (/保鮮膜|保鮮袋|夾鏈袋|密封袋|耐熱袋|防臭袋|垃圾袋|清潔袋|烘焙紙|料理紙|鋁箔/.test(text)) {
+    return '保鮮膜/保鮮袋';
+  }
+  if (/濕紙巾|濕巾|柔濕巾/.test(text)) return '濕紙巾';
+  if (/尿布|紙尿褲|拉拉褲|晚安褲|滿意寶寶.*褲|幫寶適.*褲|妙而舒.*褲|好奇.*褲|黏貼型|褲型/.test(text)) {
+    return '尿布';
+  }
+  if (/衛生紙|廚房紙巾|抽取式|捲筒|面紙|擦手紙|袖珍包/.test(text)) return '衛生紙';
+  if (/洗衣球|洗衣膠囊|洗衣精|洗衣粉|洗衣皂|柔軟精|芳香豆|香香豆|漂白|衣領/.test(text)) {
+    return '洗衣球/洗衣精';
+  }
+  if (
+    /洗碗精|洗潔精|清潔劑|菜瓜布|百潔布|海綿|抹布|擦拭布|去污|除黴|馬桶|浴廁|地板清潔|廚房清潔|小蘇打|過碳酸鈉|除濕|防蟲|消臭|除臭|蔬果清潔|奶瓶清潔/.test(
+      text,
+    )
+  ) {
+    return '清潔劑';
+  }
+
+  if (item.category === '零食團購' || item.category === '零食嘴饞') {
+    if (/洋芋片|薯片|薯條|脆片|玉米片/.test(text)) {
+      return '洋芋片/脆片';
+    }
+    if (/泡芙|餅乾|夾心|米果|仙貝|威化|蛋捲|分享包|巧克力|軟糖|堅果|海苔/.test(text)) {
+      return '餅乾/點心';
+    }
+    if (/泡麵|拉麵|拌麵|冬粉|烏龍麵|年糕|湯麵|杯麵|粥|即食/.test(text)) {
+      return '泡麵/速食';
+    }
+    if (/咖啡|拿鐵|茶飲|豆漿|保久乳|氣泡水|礦泉水|果汁|可樂|汽水|沖泡|燕麥奶/.test(text)) {
+      return '零食/飲品';
+    }
+    return '零食/飲品';
+  }
+
+  if (item.category === '韓系美妝護髮' || item.category === '韓系美妝個清') {
+    if (/洗髮|護髮|潤髮|髮油|髮膜|髮醋|頭皮|養髮/.test(text)) return '洗髮/護髮';
+    if (/洗面|潔顏|卸妝|沐浴|洗手|身體乳|護手霜|牙膏|牙刷|漱口水|牙線|衛生棉|護墊/.test(text)) {
+      return '洗沐/潔顏';
+    }
+    return '臉部保養';
+  }
+
+  if (item.category === '保健與小家電') {
+    if (
+      /養生壺|快煮壺|美食鍋|快煮鍋|電煮鍋|料理鍋|電火鍋|電鍋|電子鍋|吹風機|離子夾|電棒|氣炸|電磁爐|吸塵器|除蟎|電動牙刷|沖牙機|刮鬍刀|循環扇|風扇|清淨機|除濕機|掛燙|熨斗|果汁機|調理機|烤盤|家電/.test(
+        text,
+      )
+    ) {
+      return '小家電';
+    }
+    if (
+      /葉黃素|益生菌|維他命|維生素|魚油|鈣|鎂|鋅|鐵|B群|膠原蛋白|酵素|紅蔘|高麗蔘|滴雞精|雞精|乳清|蛋白|蔓越莓|薑黃|瑪卡|膠囊|錠/.test(
+        text,
+      )
+    ) {
+      return '保健補給';
+    }
+    return '保健/家電';
+  }
+
+  if (/牙膏|牙刷|漱口水|牙線|衛生棉|護墊|沐浴|洗髮|護髮|潤髮|洗手|乳液|屁屁膏|慕斯|精華|面膜|保養/.test(text)) {
+    return '洗沐/保養';
+  }
+  if (/奶粉|米餅|米菓|果泥|副食品|餅乾|堅果|海苔|零食/.test(text)) {
+    return '米餅/副食品';
+  }
+  if (/奶瓶|奶嘴|吸乳|溢乳墊|儲乳袋/.test(text)) {
+    return '哺育用品';
+  }
+  if (item.category === '生活日用') return '居家日用';
+  if (item.category === '母嬰用品') return '母嬰日用';
+  return '常備選品';
+}
 
 const categoryCounts = new Map<string, number>();
 for (const cat of CATEGORIES) {
@@ -42,107 +106,9 @@ const pageDescription =
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription} canonicalPath="/">
-  <section class="editorial-hero">
-    <div class="hero-main">
-      <div class="hero-kicker-row">
-        <span class="hero-eyebrow">消費金融實算資料庫</span>
-        <span class="hero-sync-badge">每日定時同步酷澎官方價格</span>
-      </div>
-      <h1 class="hero-title">精算每一份日常，只為真正超值買單。</h1>
-      <p class="hero-subtitle">
-        拆解箱購真實單價，即時對照通路均價與歷史低標。
-      </p>
-    </div>
-
-    <aside class="spotlight-card" aria-label="今日單價冠軍舞台卡">
-      <div class="spotlight-top-row">
-        <span class="spotlight-kicker">今日單價冠軍 · {spotlightDeal.category}</span>
-        <span class="spotlight-save-pill tabular-nums">省 {Math.round(spotlightDeal.savingsPercent)}%</span>
-      </div>
-
-      <div class="spotlight-title-row">
-        <a href={`/item/${spotlightDeal.slug}`} class="spotlight-thumb" aria-label={`查看 ${spotlightDeal.brand} ${spotlightDeal.name}`}>
-          <ProductThumb product={spotlightDeal} variant="card" eager={true} />
-        </a>
-        <div>
-          <h2 class="spotlight-name">
-            <a href={`/item/${spotlightDeal.slug}`}>{spotlightDeal.brand} {spotlightDeal.name}</a>
-          </h2>
-          <p class="spotlight-spec tabular-nums">
-            {spotlightDeal.pack_count > 1
-              ? `${spotlightDeal.pack_count} 組 × ${spotlightDeal.units_per_pack} ${spotlightDeal.unit_name}`
-              : `${formatCurrency(spotlightDeal.total_units)} ${spotlightDeal.unit_name}`}
-          </p>
-        </div>
-      </div>
-
-      <div class="spotlight-price-stage">
-        <div class="spotlight-unit-price tabular-nums">
-          {spotlightDisplayMode === 'value_gap' ? (
-            <>NT$ {formatCurrency(spotlightDeal.coupang_price)}</>
-          ) : (
-            <>
-              NT$ {formatUnitPrice(spotlightDeal.unitPrice)}
-              <small>/{spotlightDeal.unit_name}</small>
-            </>
-          )}
-        </div>
-        <span class="spotlight-total-note tabular-nums">
-          整組 NT$ {formatCurrency(spotlightDeal.coupang_price)}（市價 NT$ {formatCurrency(spotlightDeal.regular_price)}）
-        </span>
-      </div>
-
-      <div class="price-gap-bars" aria-label="視覺價格對比">
-        <div class="gap-bar-row">
-          <div class="gap-bar-head tabular-nums">
-            <span>一般賣場均價</span>
-            <strong>
-              {spotlightDisplayMode === 'value_gap'
-                ? `NT$ ${formatCurrency(spotlightDeal.regular_price)}`
-                : `NT$ ${formatUnitPrice(spotlightDeal.regularUnitPrice)}/${spotlightDeal.unit_name}`}
-            </strong>
-          </div>
-          <div class="gap-bar-track">
-            <div class="gap-bar-fill is-regular"></div>
-          </div>
-        </div>
-        <div class="gap-bar-row">
-          <div class="gap-bar-head is-coupang tabular-nums">
-            <span>酷澎實算單價</span>
-            <strong>
-              {spotlightDisplayMode === 'value_gap'
-                ? `NT$ ${formatCurrency(spotlightDeal.coupang_price)}`
-                : `NT$ ${formatUnitPrice(spotlightDeal.unitPrice)}/${spotlightDeal.unit_name}`}
-            </strong>
-          </div>
-          <div class="gap-bar-track">
-            <div class="gap-bar-fill is-coupang" style={`width: ${spotlightBarRatio}%`}></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="spotlight-actions">
-        <a
-          href={spotlightDeal.coupang_affiliate_url}
-          target="_blank"
-          rel="nofollow sponsored noopener noreferrer"
-          class="spotlight-cta"
-          data-track-affiliate
-          data-placement="home_spotlight"
-          data-item-slug={spotlightDeal.slug}
-          data-item-name={`${spotlightDeal.brand} ${spotlightDeal.name}`}
-          data-item-category={spotlightDeal.category}
-          data-item-price={spotlightDeal.coupang_price}
-          data-item-unit-price={formatUnitPrice(spotlightDeal.unitPrice)}
-          data-item-god-tier={spotlightDeal.isGodTier ? 'true' : 'false'}
-        >
-          前往酷澎看最新價 ↗
-        </a>
-        <a href={`/item/${spotlightDeal.slug}`} class="spotlight-detail-link">
-          試算拆解
-        </a>
-      </div>
-    </aside>
+  <section class="editorial-hero" aria-label="站台核心標語">
+    <h1 class="hero-title">每一抽、每一顆，都算到真正低價。</h1>
+    <p class="hero-subtitle">每日自動追蹤酷澎箱購實價，只留低於市場均價的常備選品。</p>
   </section>
 
   <section class="toolbar-v2" aria-label="商品篩選與排序">
@@ -168,6 +134,14 @@ const pageDescription =
         </button>
       ))}
     </div>
+
+    <div
+      id="mobile-subfilter-bar"
+      class="mobile-subfilter-bar"
+      role="group"
+      aria-label="次級細項與品牌篩選"
+      hidden
+    ></div>
 
     <div class="controls-bar-v2">
       <div class="segmented-control" role="group" aria-label="排序方式">
@@ -209,104 +183,131 @@ const pageDescription =
     <span id="sort-unit-hint" class="results-meta-note">單價均以酷澎頁顯金額除以總單位數計算</span>
   </div>
 
-  <section id="product-grid" class="product-grid" aria-label="酷澎精選商品單價清單">
-    {products.map((item, idx) => {
-      const displayMode = getCategoryDisplayMode(item);
-      const roundedSavePct = Math.round(item.savingsPercent);
-      const itemHref = `/item/${item.slug}/`;
-      const coupangTotalText = formatCurrency(item.coupang_price);
-      const regularTotalText = formatCurrency(item.regular_price);
-      const hasRegularStrike = item.regular_price > item.coupang_price;
-      const unitPillLabel =
-        item.total_units > 1
-          ? `每${item.unit_name} $${formatUnitPrice(item.unitPrice)}`
-          : roundedSavePct > 0
-            ? `較通路均價省 ${roundedSavePct}%`
-            : `單${item.unit_name} $${coupangTotalText}`;
+  <div id="catalog-layout" class="catalog-layout">
+    <aside id="category-sidebar" class="category-sidebar" aria-label="分類細項與品牌篩選" hidden>
+      <div class="sidebar-header">
+        <h2 id="sidebar-cat-title" class="sidebar-cat-title">分類細項</h2>
+        <button type="button" id="sidebar-clear-btn" class="sidebar-clear-btn" hidden>
+          清除細項
+        </button>
+      </div>
 
-      return (
-        <article
-          class={`product-card ${item.isGodTier ? 'is-god-tier' : ''} ${item.hasActivePromo ? 'is-promo-active' : ''}`}
-          data-index={idx}
-          data-category={item.category}
-          data-display-mode={displayMode}
-          data-god-tier={item.isGodTier ? 'true' : 'false'}
-          data-promo={item.hasActivePromo ? 'true' : 'false'}
-          data-unit-price={item.unitPrice}
-          data-coupang-price={item.coupang_price}
-          data-unit-name={item.unit_name}
-          data-god-margin={((item.god_tier_unit_price - item.unitPrice) / item.god_tier_unit_price).toFixed(6)}
-          data-discount={item.savingsPercent}
-          data-search={`${item.brand} ${item.name} ${item.category} ${item.best_for}`.toLowerCase()}
-        >
-          {/* 第一層（商品圖＋神價角標） */}
-          <div class="aesop-thumb-wrap">
-            <a
-              href={itemHref}
-              class="aesop-thumb-link"
-              aria-label={`查看 ${item.brand} ${item.name} 詳細規格與比價試算`}
+      <div id="sidebar-subcat-group" class="sidebar-group">
+        <div class="sidebar-group-label">相關細項</div>
+        <div id="sidebar-subcat-list" class="sidebar-btn-list" role="group" aria-label="相關細項"></div>
+      </div>
+
+      <div id="sidebar-brand-group" class="sidebar-group">
+        <div class="sidebar-group-label">品牌篩選</div>
+        <div id="sidebar-brand-list" class="sidebar-btn-list" role="group" aria-label="精選品牌"></div>
+      </div>
+    </aside>
+
+    <div class="catalog-main">
+      <section id="product-grid" class="product-grid" aria-label="酷澎精選商品單價清單">
+        {products.map((item, idx) => {
+          const displayMode = getCategoryDisplayMode(item);
+          const subcat = inferProductSubcat(item);
+          const brandClean = item.brand.trim();
+          const roundedSavePct = Math.round(item.savingsPercent);
+          const itemHref = `/item/${item.slug}/`;
+          const coupangTotalText = formatCurrency(item.coupang_price);
+          const regularTotalText = formatCurrency(item.regular_price);
+          const hasRegularStrike = item.regular_price > item.coupang_price;
+          const unitPillLabel =
+            item.total_units > 1
+              ? `每${item.unit_name} $${formatUnitPrice(item.unitPrice)}`
+              : roundedSavePct > 0
+                ? `較通路均價省 ${roundedSavePct}%`
+                : `單${item.unit_name} $${coupangTotalText}`;
+
+          return (
+            <article
+              class={`product-card ${item.isGodTier ? 'is-god-tier' : ''} ${item.hasActivePromo ? 'is-promo-active' : ''}`}
+              data-index={idx}
+              data-category={item.category}
+              data-subcat={subcat}
+              data-brand={brandClean}
+              data-display-mode={displayMode}
+              data-god-tier={item.isGodTier ? 'true' : 'false'}
+              data-promo={item.hasActivePromo ? 'true' : 'false'}
+              data-unit-price={item.unitPrice}
+              data-coupang-price={item.coupang_price}
+              data-unit-name={item.unit_name}
+              data-god-margin={((item.god_tier_unit_price - item.unitPrice) / item.god_tier_unit_price).toFixed(6)}
+              data-discount={item.savingsPercent}
+              data-search={`${item.brand} ${item.name} ${item.category} ${subcat} ${item.best_for}`.toLowerCase()}
             >
-              <ProductThumb product={item} variant="card" eager={idx < 8} />
-            </a>
-            {roundedSavePct > 0 && (
-              <span class="aesop-save-badge tabular-nums">省 {roundedSavePct}%</span>
-            )}
-          </div>
+              {/* 第一層（商品圖＋神價角標） */}
+              <div class="aesop-thumb-wrap">
+                <a
+                  href={itemHref}
+                  class="aesop-thumb-link"
+                  aria-label={`查看 ${item.brand} ${item.name} 詳細規格與比價試算`}
+                >
+                  <ProductThumb product={item} variant="card" eager={idx < 8} />
+                </a>
+                {roundedSavePct > 0 && (
+                  <span class="aesop-save-badge tabular-nums">省 {roundedSavePct}%</span>
+                )}
+              </div>
 
-          {/* 第二層（品牌與兩行品名） */}
-          <a
-            href={itemHref}
-            class="aesop-card-identity"
-            aria-label={`查看 ${item.brand} ${item.name} 內頁比價試算`}
-          >
-            <span class="aesop-brand">{item.brand}</span>
-            <h2 class="aesop-title">{item.name}</h2>
-          </a>
+              {/* 第二層（品牌與兩行品名） */}
+              <a
+                href={itemHref}
+                class="aesop-card-identity"
+                aria-label={`查看 ${item.brand} ${item.name} 內頁比價試算`}
+              >
+                <span class="aesop-brand">{item.brand}</span>
+                <h2 class="aesop-title">{item.name}</h2>
+              </a>
 
-          {/* 第三層（雙價格黃金轉換區 — 整組結帳價與實算單價並重） */}
-          <a href={itemHref} class="aesop-price-ledger" tabindex="-1" aria-hidden="true">
-            <div class="aesop-price-main tabular-nums">
-              <span class="aesop-price-num">NT$ {coupangTotalText}</span>
-              {hasRegularStrike && (
-                <span class="aesop-price-strike">${regularTotalText}</span>
-              )}
-            </div>
+              {/* 第三層（雙價格黃金轉換區 — 整組結帳價與實算單價並重） */}
+              <a href={itemHref} class="aesop-price-ledger" tabindex="-1" aria-hidden="true">
+                <div class="aesop-price-main tabular-nums">
+                  <span class="aesop-price-num">NT$ {coupangTotalText}</span>
+                  {hasRegularStrike && (
+                    <span class="aesop-price-strike">${regularTotalText}</span>
+                  )}
+                </div>
 
-            <div class="aesop-unit-pill-row">
-              <span class="aesop-unit-pill tabular-nums">{unitPillLabel}</span>
-            </div>
-          </a>
+                <div class="aesop-unit-pill-row">
+                  <span class="aesop-unit-pill tabular-nums">{unitPillLabel}</span>
+                </div>
+              </a>
 
-          {/* 第四層（動態總價行動按鈕 CTA） */}
-          <div class="aesop-card-footer">
-            <a
-              href={item.coupang_affiliate_url}
-              target="_blank"
-              rel="nofollow sponsored noopener noreferrer"
-              class="aesop-cta-btn tabular-nums"
-              aria-label={`酷澎 $${coupangTotalText} 搶購 ${item.brand} ${item.name}（另開新視窗）`}
-              data-track-affiliate
-              data-placement="home_card"
-              data-item-slug={item.slug}
-              data-item-name={`${item.brand} ${item.name}`}
-              data-item-category={item.category}
-              data-item-price={item.coupang_price}
-              data-item-unit-price={formatUnitPrice(item.unitPrice)}
-              data-item-god-tier={item.isGodTier ? 'true' : 'false'}
-            >
-              酷澎 ${coupangTotalText} 搶購 →
-            </a>
-          </div>
-        </article>
-      );
-    })}
-  </section>
+              {/* 第四層（動態總價行動按鈕 CTA） */}
+              <div class="aesop-card-footer">
+                <a
+                  href={item.coupang_affiliate_url}
+                  target="_blank"
+                  rel="nofollow sponsored noopener noreferrer"
+                  class="aesop-cta-btn tabular-nums"
+                  aria-label={`酷澎 $${coupangTotalText} 搶購 ${item.brand} ${item.name}（另開新視窗）`}
+                  data-track-affiliate
+                  data-placement="home_card"
+                  data-item-slug={item.slug}
+                  data-item-name={`${item.brand} ${item.name}`}
+                  data-item-category={item.category}
+                  data-item-price={item.coupang_price}
+                  data-item-unit-price={formatUnitPrice(item.unitPrice)}
+                  data-item-god-tier={item.isGodTier ? 'true' : 'false'}
+                >
+                  酷澎 ${coupangTotalText} 搶購 →
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </section>
 
-  <div id="empty-state" class="empty-state" hidden>
-    <p>找不到符合條件的品項，試試關掉「只看達神價門檻」或清空關鍵字。</p>
-    <button type="button" id="reset-filters-btn" class="btn btn-primary">
-      重設所有篩選條件
-    </button>
+      <div id="empty-state" class="empty-state" hidden>
+        <p>找不到符合條件的品項，試試清除細項篩選、關掉「只看神價」或清空關鍵字。</p>
+        <button type="button" id="reset-filters-btn" class="btn btn-primary">
+          重設所有篩選條件
+        </button>
+      </div>
+    </div>
   </div>
 
   <AdSlot slotKey="home-feed" />
@@ -318,6 +319,15 @@ const pageDescription =
   const godTierCheckbox = document.getElementById('nav-god-tier-only');
   const promoCheckbox = document.getElementById('promo-only');
   const keywordInput = document.getElementById('nav-keyword-search');
+  const catalogLayout = document.getElementById('catalog-layout');
+  const categorySidebar = document.getElementById('category-sidebar');
+  const sidebarCatTitle = document.getElementById('sidebar-cat-title');
+  const sidebarClearBtn = document.getElementById('sidebar-clear-btn');
+  const sidebarSubcatGroup = document.getElementById('sidebar-subcat-group');
+  const sidebarSubcatList = document.getElementById('sidebar-subcat-list');
+  const sidebarBrandGroup = document.getElementById('sidebar-brand-group');
+  const sidebarBrandList = document.getElementById('sidebar-brand-list');
+  const mobileSubfilterBar = document.getElementById('mobile-subfilter-bar');
   const grid = document.getElementById('product-grid');
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.product-card'));
   const visibleCountText = document.getElementById('visible-count-text');
@@ -328,6 +338,8 @@ const pageDescription =
   const toolbarResetBtn = document.getElementById('toolbar-reset-btn');
 
   let activeCategory = '全部';
+  let activeSubcat = '';
+  let activeBrand = '';
   let activeSortMode = 'god-first';
 
   const params = new URLSearchParams(window.location.search);
@@ -365,6 +377,236 @@ const pageDescription =
     });
   }
 
+  function hasIntersectionInCategory(cat: string, subcat: string, brand: string): boolean {
+    return cards.some(
+      (c) =>
+        c.dataset.category === cat &&
+        (!subcat || c.dataset.subcat === subcat) &&
+        (!brand || c.dataset.brand === brand),
+    );
+  }
+
+  function handleSubcatSelect(subcat: string) {
+    if (activeSubcat === subcat) {
+      activeSubcat = '';
+    } else {
+      activeSubcat = subcat;
+      if (activeBrand && !hasIntersectionInCategory(activeCategory, activeSubcat, activeBrand)) {
+        activeBrand = '';
+      }
+    }
+    syncSubfilterSelectionUI();
+    applyFiltersAndSort();
+    emitFilterEvent('subcat_select');
+  }
+
+  function handleBrandSelect(brand: string) {
+    if (activeBrand === brand) {
+      activeBrand = '';
+    } else {
+      activeBrand = brand;
+      if (activeSubcat && !hasIntersectionInCategory(activeCategory, activeSubcat, activeBrand)) {
+        activeSubcat = '';
+      }
+    }
+    syncSubfilterSelectionUI();
+    applyFiltersAndSort();
+    emitFilterEvent('brand_select');
+  }
+
+  function clearSubfilters() {
+    if (!activeSubcat && !activeBrand) return;
+    activeSubcat = '';
+    activeBrand = '';
+    syncSubfilterSelectionUI();
+    applyFiltersAndSort();
+    emitFilterEvent('subfilter_clear');
+  }
+
+  function syncSubfilterSelectionUI() {
+    const hasSub = Boolean(activeSubcat || activeBrand);
+    if (sidebarClearBtn) {
+      sidebarClearBtn.hidden = !hasSub;
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-subcat-value]').forEach((btn) => {
+      const val = btn.dataset.subcatValue || '';
+      const isMatch = val === activeSubcat;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-brand-value]').forEach((btn) => {
+      const val = btn.dataset.brandValue || '';
+      const isMatch = val === activeBrand;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-subfilter-all]').forEach((btn) => {
+      btn.classList.toggle('is-active', !hasSub);
+      btn.setAttribute('aria-pressed', !hasSub ? 'true' : 'false');
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-mobile-clear-sub]').forEach((btn) => {
+      btn.hidden = !hasSub;
+    });
+  }
+
+  function createSidebarButton(label: string, count: number, attrName: 'subcatValue' | 'brandValue', onClick: () => void) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sidebar-filter-btn';
+    btn.dataset[attrName] = label;
+    btn.setAttribute('aria-pressed', 'false');
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'sidebar-filter-name';
+    nameSpan.textContent = label;
+
+    const countSpan = document.createElement('span');
+    countSpan.className = 'sidebar-filter-count tabular-nums';
+    countSpan.textContent = `(${count})`;
+
+    btn.append(nameSpan, countSpan);
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  function createMobilePill(label: string, count: number, attrName: 'subcatValue' | 'brandValue', onClick: () => void) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'subfilter-pill';
+    btn.dataset[attrName] = label;
+    btn.setAttribute('aria-pressed', 'false');
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = label;
+
+    const countSpan = document.createElement('span');
+    countSpan.className = 'subfilter-pill-count tabular-nums';
+    countSpan.textContent = `(${count})`;
+
+    btn.append(nameSpan, countSpan);
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  function renderCategorySubfilters() {
+    if (activeCategory === '全部') {
+      if (categorySidebar) categorySidebar.hidden = true;
+      if (mobileSubfilterBar) {
+        mobileSubfilterBar.hidden = true;
+        mobileSubfilterBar.replaceChildren();
+      }
+      catalogLayout?.classList.remove('has-sidebar');
+      return;
+    }
+
+    const categoryCards = cards.filter((card) => card.dataset.category === activeCategory);
+    if (categoryCards.length === 0) {
+      if (categorySidebar) categorySidebar.hidden = true;
+      if (mobileSubfilterBar) {
+        mobileSubfilterBar.hidden = true;
+        mobileSubfilterBar.replaceChildren();
+      }
+      catalogLayout?.classList.remove('has-sidebar');
+      return;
+    }
+
+    const subcatCounts = new Map<string, number>();
+    const brandCounts = new Map<string, number>();
+
+    categoryCards.forEach((card) => {
+      const sub = (card.dataset.subcat || '').trim();
+      const brand = (card.dataset.brand || '').trim();
+      if (sub) subcatCounts.set(sub, (subcatCounts.get(sub) ?? 0) + 1);
+      if (brand) brandCounts.set(brand, (brandCounts.get(brand) ?? 0) + 1);
+    });
+
+    const sortedSubcats = Array.from(subcatCounts.entries())
+      .filter(([, count]) => count >= 1)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant'));
+
+    const sortedBrands = Array.from(brandCounts.entries())
+      .filter(([, count]) => count >= 1)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant'));
+
+    if (sidebarCatTitle) {
+      sidebarCatTitle.textContent = `${activeCategory}細項`;
+    }
+
+    if (sidebarSubcatList && sidebarSubcatGroup) {
+      sidebarSubcatList.replaceChildren();
+      sortedSubcats.forEach(([sub, count]) => {
+        sidebarSubcatList.appendChild(
+          createSidebarButton(sub, count, 'subcatValue', () => handleSubcatSelect(sub)),
+        );
+      });
+      sidebarSubcatGroup.hidden = sortedSubcats.length === 0;
+    }
+
+    if (sidebarBrandList && sidebarBrandGroup) {
+      sidebarBrandList.replaceChildren();
+      sortedBrands.forEach(([brand, count]) => {
+        sidebarBrandList.appendChild(
+          createSidebarButton(brand, count, 'brandValue', () => handleBrandSelect(brand)),
+        );
+      });
+      sidebarBrandGroup.hidden = sortedBrands.length === 0;
+    }
+
+    if (mobileSubfilterBar) {
+      mobileSubfilterBar.replaceChildren();
+
+      const allPill = document.createElement('button');
+      allPill.type = 'button';
+      allPill.className = 'subfilter-pill is-active';
+      allPill.dataset.subfilterAll = 'true';
+      allPill.setAttribute('aria-pressed', 'true');
+      allPill.textContent = '全部細項';
+      allPill.addEventListener('click', clearSubfilters);
+      mobileSubfilterBar.appendChild(allPill);
+
+      const clearPill = document.createElement('button');
+      clearPill.type = 'button';
+      clearPill.className = 'subfilter-pill subfilter-pill--clear';
+      clearPill.dataset.mobileClearSub = 'true';
+      clearPill.hidden = true;
+      clearPill.textContent = '清除細項 ✕';
+      clearPill.addEventListener('click', clearSubfilters);
+      mobileSubfilterBar.appendChild(clearPill);
+
+      sortedSubcats.forEach(([sub, count]) => {
+        mobileSubfilterBar.appendChild(
+          createMobilePill(sub, count, 'subcatValue', () => handleSubcatSelect(sub)),
+        );
+      });
+
+      if (sortedSubcats.length > 0 && sortedBrands.length > 0) {
+        const divider = document.createElement('span');
+        divider.className = 'subfilter-divider';
+        divider.setAttribute('aria-hidden', 'true');
+        mobileSubfilterBar.appendChild(divider);
+      }
+
+      sortedBrands.forEach(([brand, count]) => {
+        mobileSubfilterBar.appendChild(
+          createMobilePill(brand, count, 'brandValue', () => handleBrandSelect(brand)),
+        );
+      });
+
+      mobileSubfilterBar.hidden = sortedSubcats.length === 0 && sortedBrands.length === 0;
+    }
+
+    const hasAnyFacets = sortedSubcats.length > 0 || sortedBrands.length > 0;
+    if (categorySidebar) {
+      categorySidebar.hidden = !hasAnyFacets;
+    }
+    catalogLayout?.classList.toggle('has-sidebar', hasAnyFacets);
+    syncSubfilterSelectionUI();
+  }
+
   function applyFiltersAndSort() {
     const onlyGodTier = godTierCheckbox instanceof HTMLInputElement && godTierCheckbox.checked;
     const onlyPromo = promoCheckbox instanceof HTMLInputElement && promoCheckbox.checked;
@@ -396,16 +638,26 @@ const pageDescription =
 
     sortedCards.forEach((card) => {
       const cardCat = card.dataset.category || '';
+      const cardSubcat = card.dataset.subcat || '';
+      const cardBrand = card.dataset.brand || '';
       const isGod = card.dataset.godTier === 'true';
       const isPromo = card.dataset.promo === 'true';
       const searchCorpus = card.dataset.search || '';
 
       const matchesCategory = activeCategory === '全部' || cardCat === activeCategory;
+      const matchesSubcat = !activeSubcat || cardSubcat === activeSubcat;
+      const matchesBrand = !activeBrand || cardBrand === activeBrand;
       const matchesGod = !onlyGodTier || isGod;
       const matchesPromo = !onlyPromo || isPromo;
       const matchesKeyword = !keyword || searchCorpus.includes(keyword);
 
-      const isVisible = matchesCategory && matchesGod && matchesPromo && matchesKeyword;
+      const isVisible =
+        matchesCategory &&
+        matchesSubcat &&
+        matchesBrand &&
+        matchesGod &&
+        matchesPromo &&
+        matchesKeyword;
       card.hidden = !isVisible;
       card.classList.toggle('is-filtered-out', !isVisible);
       if (isVisible) {
@@ -436,7 +688,13 @@ const pageDescription =
     }
 
     const hasActiveFilter =
-      activeCategory !== '全部' || onlyGodTier || onlyPromo || keyword.length > 0 || sortMode !== 'god-first';
+      activeCategory !== '全部' ||
+      Boolean(activeSubcat) ||
+      Boolean(activeBrand) ||
+      onlyGodTier ||
+      onlyPromo ||
+      keyword.length > 0 ||
+      sortMode !== 'god-first';
     if (toolbarResetBtn) {
       toolbarResetBtn.hidden = !hasActiveFilter;
     }
@@ -469,6 +727,8 @@ const pageDescription =
     track('filter_products', {
       trigger,
       filter_category: activeCategory,
+      filter_subcat: activeSubcat || 'all',
+      filter_brand: activeBrand || 'all',
       god_tier_only: onlyGod,
       sort_mode: sortMode,
       has_keyword: hasKeyword,
@@ -489,9 +749,15 @@ const pageDescription =
 
   filterButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      activeCategory = btn.getAttribute('data-filter-category') || '全部';
+      const nextCat = btn.getAttribute('data-filter-category') || '全部';
+      if (nextCat !== activeCategory) {
+        activeCategory = nextCat;
+        activeSubcat = '';
+        activeBrand = '';
+      }
       syncCategoryButtons();
       syncCategoryUrl();
+      renderCategorySubfilters();
       applyFiltersAndSort();
       emitFilterEvent('category_tab');
     });
@@ -503,14 +769,22 @@ const pageDescription =
       if (linkUrl.pathname !== '/' && linkUrl.pathname !== window.location.pathname) return;
       if (window.location.pathname === '/' || window.location.pathname === '/index.html') {
         event.preventDefault();
-        activeCategory = linkUrl.searchParams.get('category') || '全部';
+        const nextCat = linkUrl.searchParams.get('category') || '全部';
+        if (nextCat !== activeCategory) {
+          activeCategory = nextCat;
+          activeSubcat = '';
+          activeBrand = '';
+        }
         syncCategoryButtons();
         syncCategoryUrl();
+        renderCategorySubfilters();
         applyFiltersAndSort();
         emitFilterEvent('category_tab');
       }
     });
   });
+
+  sidebarClearBtn?.addEventListener('click', clearSubfilters);
 
   godTierCheckbox?.addEventListener('change', () => {
     applyFiltersAndSort();
@@ -538,6 +812,8 @@ const pageDescription =
 
   function resetAllFilters() {
     activeCategory = '全部';
+    activeSubcat = '';
+    activeBrand = '';
     activeSortMode = 'god-first';
     if (godTierCheckbox instanceof HTMLInputElement) godTierCheckbox.checked = false;
     if (promoCheckbox instanceof HTMLInputElement) promoCheckbox.checked = false;
@@ -545,6 +821,7 @@ const pageDescription =
     syncCategoryButtons();
     syncSortButtons();
     syncCategoryUrl();
+    renderCategorySubfilters();
     applyFiltersAndSort();
     emitFilterEvent('reset_all');
   }
@@ -554,5 +831,6 @@ const pageDescription =
 
   syncCategoryButtons();
   syncSortButtons();
+  renderCategorySubfilters();
   applyFiltersAndSort();
 </script>
