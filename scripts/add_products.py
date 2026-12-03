@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import datetime as dt
 import hashlib
 import json
@@ -12,6 +13,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -74,6 +77,32 @@ DESKTOP_USER_AGENT = (
 )
 
 
+class ProductSeoFaqItem(BaseModel):
+    """商品獨立頁長尾 SEO 常見問答單筆結構。"""
+
+    q: str = Field(description="台灣人最常搜尋的長尾比價問句")
+    a: str = Field(description="自然台灣口語、包含具體單價或通路差異的精準回答（約 50～70 字）")
+
+
+class ProductSeo(BaseModel):
+    """Gemini 自動生成的 Programmatic SEO 欄位。"""
+
+    title: str = Field(
+        description="鎖定高搜尋量長尾詞，格式如「{品牌品名} 酷澎多少錢？每{單位}只要 ${單價} 元｜比價試算與神價分析」"
+    )
+    description: str = Field(
+        description="80～120 字摘要，包含箱購／組合總價、換算單位單價、是否達神價門檻"
+    )
+    analysis: str = Field(
+        description="約 150 字的規格拆解與通路比價分析（自然台灣口語，嚴禁嗨嗨、小天地、花在刀口上等 AI 腔；寫清楚一箱幾包幾抽、換算每單位多少錢、與全聯/好市多/家樂福一般均價的差異）"
+    )
+    faqs: list[ProductSeoFaqItem] = Field(
+        min_length=3,
+        max_length=3,
+        description="3 組精準長尾問答，總計約 150～200 字，鎖定台灣人最常搜的比價句型",
+    )
+
+
 class ParsedProduct(BaseModel):
     """Gemini Structured Outputs 對應的日用品規格 Schema。"""
 
@@ -112,6 +141,9 @@ class ParsedProduct(BaseModel):
     )
     editor_note: str = Field(
         description="1～2 句台灣省錢版／租屋族口吻的買前實話筆記（說明單價體感、值不值得囤、存放或核對規格提醒）"
+    )
+    seo: ProductSeo = Field(
+        description="專為台灣 Google 長尾比價搜尋設計的 Programmatic SEO 欄位（title、description、analysis、3 組 faqs）"
     )
 
     @field_validator("units_per_pack", "total_units", "god_tier_unit_price")
@@ -592,6 +624,8 @@ def normalize_parsed_product(
             "下單前建議再對一下賣場選單裡的實際包數與容量。"
         )
 
+    seo_dict = normalize_seo_payload(parsed.seo)
+
     return {
         "slug": slug,
         "category": category,
@@ -608,16 +642,52 @@ def normalize_parsed_product(
         "features": features,
         "best_for": parsed.best_for.strip(),
         "editor_note": editor_note,
+        "seo": seo_dict,
         "updated_at": today_str,
     }
+
+
+def normalize_seo_payload(seo: ProductSeo) -> dict[str, Any]:
+    """將 Gemini 回傳的 ProductSeo 物件清理為標準字典格式。"""
+    faqs = [
+        {"q": item.q.strip(), "a": item.a.strip()}
+        for item in seo.faqs
+        if item.q.strip() and item.a.strip()
+    ][:3]
+    return {
+        "title": seo.title.strip(),
+        "description": seo.description.strip(),
+        "analysis": seo.analysis.strip(),
+        "faqs": faqs,
+    }
+
+
+def has_valid_seo(item: dict[str, Any]) -> bool:
+    """檢查既有商品是否已包含完整有效的 seo 欄位。"""
+    seo = item.get("seo")
+    if not isinstance(seo, dict):
+        return False
+    if not str(seo.get("title") or "").strip():
+        return False
+    if not str(seo.get("description") or "").strip():
+        return False
+    if not str(seo.get("analysis") or "").strip():
+        return False
+    faqs = seo.get("faqs")
+    if not isinstance(faqs, list) or len(faqs) < 3:
+        return False
+    return all(
+        isinstance(faq, dict) and str(faq.get("q") or "").strip() and str(faq.get("a") or "").strip()
+        for faq in faqs[:3]
+    )
 
 
 DEFAULT_GEMINI_MODELS = (
     "gemini-3.5-flash",
     "gemini-3.8-flash",
     "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite",
     "gemini-flash-latest",
-    "gemini-2.5-flash",
 )
 
 
@@ -638,25 +708,32 @@ def generate_content_with_fallback(
     config: types.GenerateContentConfig,
     model_name: str | None = None,
 ) -> tuple[Any, str]:
-    """呼叫 Gemini generate_content，遇 404/429/5xx 模型不可用時自動切換備援模型。"""
+    """呼叫 Gemini generate_content，遇 404/429/5xx 模型不可用時自動切換備援模型並於限流時退避重試。"""
     candidates = resolve_gemini_model_candidates(model_name)
     last_exc: Exception | None = None
-    for idx, candidate in enumerate(candidates):
-        try:
-            response = client.models.generate_content(
-                model=candidate,
-                contents=contents,
-                config=config,
-            )
-            return response, candidate
-        except genai_errors.APIError as exc:
-            if exc.code in (404, 429, 500, 503, 504) and idx < len(candidates) - 1:
-                print(
-                    f"ℹ️  模型 {candidate} 暫時無法使用（HTTP {exc.code}），改試 {candidates[idx + 1]}..."
+    for round_idx in range(2):
+        for idx, candidate in enumerate(candidates):
+            try:
+                response = client.models.generate_content(
+                    model=candidate,
+                    contents=contents,
+                    config=config,
                 )
-                last_exc = exc
-                continue
-            raise
+                return response, candidate
+            except genai_errors.APIError as exc:
+                if exc.code in (404, 429, 500, 503, 504):
+                    last_exc = exc
+                    if idx < len(candidates) - 1:
+                        print(
+                            f"ℹ️  模型 {candidate} 暫時無法使用（HTTP {exc.code}），改試 {candidates[idx + 1]}...",
+                            flush=True,
+                        )
+                        continue
+                    if round_idx == 0 and exc.code in (429, 500, 503, 504):
+                        print("⏳ 所有備援模型暫時忙碌或限流，等待 15 秒後重試...", flush=True)
+                        time.sleep(15)
+                        break
+                raise
     assert last_exc is not None
     raise last_exc
 
@@ -688,7 +765,12 @@ def parse_product_with_gemini(
         "6. regular_price 必須是合理高於 coupang_price 的一般通路原價。\n"
         "7. god_tier_unit_price 請依據台灣省錢社群對該類商品的歷史認知，推估合理且有參考價值的「神價門檻單價」（小數點後 3~4 位）。\n"
         "8. features 與 editor_note 要寫實際買家會在意的細節或小缺點（例如：紙箱太大很佔位、無蓋款需裝濕巾盒、單包買單片較貴、小家電留意容量與保固等）；若原標題未寫明完整包數或容量，請依售價合理推估並在 editor_note 提醒點進賣場確認規格選項。\n"
-        "9. 單位與數量換算規範：衛生紙/濕紙巾用「抽」或「張」，紙尿褲用「片」，洗衣球/保健膠囊用「顆」或「粒」，零食分享包/益生菌條裝/茶包用「包」或「條」或「入」，精華液/洗沐護髮/清潔液用「毫升」或「g」或「片」(棉片)，養生壺/美食鍋等單品小家電則設 pack_count=1、units_per_pack=1、total_units=1、unit_name='台'。"
+        "9. 單位與數量換算規範：衛生紙/濕紙巾用「抽」或「張」，紙尿褲用「片」，洗衣球/保健膠囊用「顆」或「粒」，零食分享包/益生菌條裝/茶包用「包」或「條」或「入」，精華液/洗沐護髮/清潔液用「毫升」或「g」或「片」(棉片)，養生壺/美食鍋等單品小家電則設 pack_count=1、units_per_pack=1、total_units=1、unit_name='台'。\n"
+        "10. seo 欄位務必針對台灣 Google 長尾比價搜尋撰寫：\n"
+        "   - seo.title：鎖定高搜尋量長尾詞，格式如「{品牌品名} 酷澎多少錢？每{單位}只要 ${單價} 元｜比價試算與神價分析」（若為單台小家電或單瓶保養品可寫「{品牌品名} 酷澎多少錢？現省 ${金額} 元｜比價試算與神價分析」）。\n"
+        "   - seo.description：80～120 字摘要，必須包含箱購／組合總價、換算單位單價、以及是否達神價門檻。\n"
+        "   - seo.analysis：約 150 字的「規格拆解與通路比價分析」，使用自然台灣口語，嚴禁「嗨嗨、小天地、花在刀口上、CP值高、高性價比、超實用、必買、激推」等 AI 腔；重點寫清楚一箱幾包幾抽／總容量、換算每單位多少錢，以及與全聯、好市多、家樂福等一般均價的差異。\n"
+        "   - seo.faqs：3 組精準長尾問答（q 與 a），總計約 150～200 字，題目鎖定台灣人最常搜的句型（例如：「{品名} 在酷澎買划算嗎？每{單位}單價多少？」、「{品名} 多少錢以下算神價值得囤？」、「這款規格跟大賣場賣的一樣嗎？」）。"
     )
 
     user_prompt = (
@@ -718,6 +800,153 @@ def parse_product_with_gemini(
     if return_used_model:
         return normalized, used_model
     return normalized
+
+
+def _format_unit_price_for_prompt(unit_price: float) -> str:
+    if unit_price > 0 and unit_price < 0.1:
+        return f"{unit_price:.4f}"
+    if unit_price < 1:
+        return f"{unit_price:.3f}"
+    return f"{unit_price:.2f}"
+
+
+def generate_product_seo_with_gemini(
+    item: dict[str, Any],
+    client: genai.Client,
+    *,
+    model_name: str | None = None,
+) -> tuple[dict[str, Any], str]:
+    """針對既有商品資料呼叫 Gemini 生成長尾 SEO 欄位（不修改價格與基本規格）。"""
+    brand = str(item.get("brand") or "").strip()
+    name = str(item.get("name") or "").strip()
+    category = str(item.get("category") or "生活日用").strip()
+    unit_name = str(item.get("unit_name") or "個").strip()
+    pack_count = int(item.get("pack_count") or 1)
+    units_per_pack = float(item.get("units_per_pack") or 1)
+    total_units = float(item.get("total_units") or 1)
+    regular_price = int(item.get("regular_price") or 0)
+    coupang_price = int(item.get("coupang_price") or 0)
+    god_tier = float(item.get("god_tier_unit_price") or 0)
+    unit_price = coupang_price / total_units if total_units > 0 else float(coupang_price)
+    unit_price_str = _format_unit_price_for_prompt(unit_price)
+    god_tier_str = _format_unit_price_for_prompt(god_tier)
+    is_god_tier = unit_price <= god_tier if god_tier > 0 else False
+    features = item.get("features") or []
+    best_for = str(item.get("best_for") or "").strip()
+    editor_note = str(item.get("editor_note") or "").strip()
+
+    system_instruction = (
+        "你是熟悉台灣 PTT Lifeismoney 省錢版與量販通路行情的二寶媽比價編輯。"
+        "請針對提供的商品規格與實算價格，產出專為 Google 台灣長尾比價搜尋設計的 Programmatic SEO 內容。"
+        "務必嚴格遵守：\n"
+        "1. 全部使用自然台灣繁體中文口語，嚴禁「嗨嗨、小天地、花在刀口上、CP值高、高性價比、超實用、必買、激推、品質安心有保障」等 AI 腔調。\n"
+        "2. seo.title：鎖定高搜尋量長尾詞，格式如「{品牌品名} 酷澎多少錢？每{單位}只要 ${單價} 元｜比價試算與神價分析」（若為單台小家電或單瓶保養品，可改寫為「{品牌品名} 酷澎多少錢？現省 ${金額} 元｜比價試算與神價分析」）。\n"
+        "3. seo.description：80～120 字摘要，必須包含箱購／組合總價、換算單位單價、以及是否達神價門檻。\n"
+        "4. seo.analysis：約 150 字的「規格拆解與通路比價分析」，重點寫清楚一箱幾包幾抽／總容量、換算每單位多少錢，以及與全聯、好市多、家樂福一般均價的差異。\n"
+        "5. seo.faqs：3 組精準長尾問答（q 與 a），總計約 150～200 字，題目鎖定台灣人最常搜的句型（例如：「{品名} 在酷澎買划算嗎？每{單位}單價多少？」、「{品名} 多少錢以下算神價值得囤？」、「這款規格跟大賣場賣的一樣嗎？」）。"
+    )
+
+    user_prompt = (
+        f"品牌：{brand}\n"
+        f"品名規格：{name}\n"
+        f"分類：{category}\n"
+        f"包裝拆解：{pack_count} 組 × {units_per_pack} {unit_name}（總計 {total_units} {unit_name}）\n"
+        f"酷澎售價：NT${coupang_price}\n"
+        f"一般通路參考價：NT${regular_price}\n"
+        f"實算單位單價：每{unit_name} NT${unit_price_str}\n"
+        f"神價門檻：每{unit_name} NT${god_tier_str}（目前是否達神價：{'是' if is_god_tier else '否'}）\n"
+        f"商品亮點：{'；'.join(str(f) for f in features)}\n"
+        f"適合族群：{best_for}\n"
+        f"編輯實話筆記：{editor_note}\n"
+    )
+
+    response, used_model = generate_content_with_fallback(
+        client,
+        contents=user_prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            response_mime_type="application/json",
+            response_schema=ProductSeo,
+            temperature=0.3,
+        ),
+        model_name=model_name,
+    )
+
+    parsed: ProductSeo | None = getattr(response, "parsed", None)
+    if parsed is None:
+        if not response.text:
+            raise ValueError("Gemini 未回傳任何 SEO JSON 內容")
+        parsed = ProductSeo.model_validate_json(response.text)
+
+    return normalize_seo_payload(parsed), used_model
+
+
+def backfill_seo_for_products(
+    client: genai.Client,
+    *,
+    products_path: Path = PRODUCTS_JSON_PATH,
+    model_name: str | None = None,
+) -> tuple[int, int, int]:
+    """掃描 products.json 中尚未包含 seo 欄位的既有商品，批次呼叫 Gemini 補齊（不覆蓋價格與基本資料）。"""
+    products: list[dict[str, Any]] = load_json_file(products_path, [])
+    if not products:
+        print(f"ℹ️  {products_path} 目前沒有任何商品資料。", flush=True)
+        return 0, 0, 0
+
+    targets = [
+        (idx, item)
+        for idx, item in enumerate(products)
+        if not has_valid_seo(item)
+    ]
+    total_products = len(products)
+    if not targets:
+        print(f"✅ 全部 {total_products} 筆商品皆已具備完整 seo 欄位，無需補齊。", flush=True)
+        return 0, total_products, 0
+
+    print(f"🔎 掃描 {total_products} 筆商品，發現 {len(targets)} 筆尚未包含 seo 欄位，開始批次補齊...", flush=True)
+    updated_count = 0
+    failed_count = 0
+    active_model = model_name or "gemini-3.5-flash-lite"
+    save_lock = threading.Lock()
+
+    def _process_one(seq: int, idx: int, item: dict[str, Any]) -> tuple[int, int, str, dict[str, Any] | None, str | None]:
+        slug = str(item.get("slug") or f"item-{idx}")
+        try:
+            time.sleep(1.5)
+            seo_payload, _used = generate_product_seo_with_gemini(
+                item,
+                client,
+                model_name=active_model,
+            )
+            return seq, idx, slug, seo_payload, None
+        except Exception as exc:  # noqa: BLE001
+            return seq, idx, slug, None, str(exc)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [
+            executor.submit(_process_one, seq, idx, item)
+            for seq, (idx, item) in enumerate(targets, start=1)
+        ]
+        for future in as_completed(futures):
+            seq, idx, slug, seo_payload, err = future.result()
+            if seo_payload is not None:
+                with save_lock:
+                    # 僅補寫 seo 欄位，絕不覆蓋既有價格與基本資料
+                    products[idx]["seo"] = seo_payload
+                    save_json_atomic(products_path, products)
+                    updated_count += 1
+                print(f"[{seq}/{len(targets)}] ✅ [{slug}] {seo_payload['title']}", flush=True)
+            else:
+                failed_count += 1
+                print(f"[{seq}/{len(targets)}] ❌ 補齊失敗 [{slug}]：{err}", flush=True)
+
+    skipped_count = total_products - len(targets)
+    print(
+        f"\n📊 SEO 補齊完成：本次補齊 {updated_count} 筆，既有略過 {skipped_count} 筆，失敗 {failed_count} 筆。"
+        f"（資料庫共 {total_products} 筆）",
+        flush=True,
+    )
+    return updated_count, skipped_count, failed_count
 
 
 def upsert_product(
@@ -908,7 +1137,7 @@ def build_genai_client(
     return genai.Client(
         enterprise=False,
         api_key=api_key,
-        http_options=types.HttpOptions(api_version="v1beta", retry_options=no_sdk_retry),
+        http_options=types.HttpOptions(api_version="v1beta", timeout=60000, retry_options=no_sdk_retry),
     )
 
 
@@ -991,6 +1220,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="僅檢查 GEMINI_API_KEY 來源與 Gemini 模型連線是否正常（不修改 products.json）",
     )
+    parser.add_argument(
+        "--backfill-seo",
+        action="store_true",
+        help="掃描 src/data/products.json 中尚未包含 seo 欄位的既有商品並批次補齊 SEO 內容",
+    )
     return parser
 
 
@@ -1030,6 +1264,24 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"❌ Gemini 連線失敗：{exc}")
             return 1
+
+    if args.backfill_seo:
+        updated_count, _skipped, failed_count = backfill_seo_for_products(
+            client,
+            products_path=PRODUCTS_JSON_PATH,
+            model_name=args.model,
+        )
+        if failed_count > 0 and updated_count == 0:
+            return 1
+        if args.deploy or args.sync:
+            return sync_and_deploy(
+                PROJECT_ROOT,
+                run_build=True,
+                auto_git=args.deploy,
+                ask_git=args.sync and not args.deploy,
+                commit_msg=args.commit_msg,
+            )
+        return 0
 
     try:
         if args.from_json:

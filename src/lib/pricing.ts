@@ -15,6 +15,18 @@ export const CATEGORIES: readonly Category[] = [
   '保健與小家電',
 ];
 
+export interface ProductSeoFaqItem {
+  q: string;
+  a: string;
+}
+
+export interface ProductSeo {
+  title: string;
+  description: string;
+  analysis: string;
+  faqs: ProductSeoFaqItem[];
+}
+
 export interface Product {
   slug: string;
   category: Category;
@@ -31,6 +43,7 @@ export interface Product {
   features: string[];
   best_for: string;
   editor_note?: string;
+  seo?: ProductSeo;
   image_url?: string;
   previous_price?: number;
   promo_tag?: string;
@@ -157,6 +170,18 @@ export interface ProductFaqItem {
  * 依商品分類與實算單價產生貼近台灣買家疑問的 FAQ（避免全站千篇一律的 AI 模板句型）。
  */
 export function buildProductFaqs(product: ProductWithMetrics): ProductFaqItem[] {
+  if (product.seo?.faqs && product.seo.faqs.length > 0) {
+    const customFaqs = product.seo.faqs
+      .filter((item) => item?.q?.trim() && item?.a?.trim())
+      .map((item) => ({
+        question: item.q.trim(),
+        answer: item.a.trim(),
+      }));
+    if (customFaqs.length > 0) {
+      return customFaqs;
+    }
+  }
+
   const unitPriceText = formatUnitPrice(product.unitPrice);
   const regularUnitPriceText = formatUnitPrice(product.regularUnitPrice);
   const godTierText = formatUnitPrice(product.god_tier_unit_price);

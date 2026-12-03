@@ -17,12 +17,20 @@ import {
 
 const products = getAllProductsWithMetrics();
 const latestSnapshotTime = getTaipeiSnapshotTimestamp();
-const godTierCount = products.filter((item) => item.isGodTier).length;
 const promoCount = products.filter((item) => item.hasActivePromo).length;
-const maxDiscount = Math.max(...products.map((item) => item.savingsPercent));
-const top3Deals = [...products]
-  .sort((a, b) => b.savingsPercent - a.savingsPercent)
-  .slice(0, 3);
+const spotlightDeal = [...products].sort((a, b) => b.savingsPercent - a.savingsPercent)[0];
+const spotlightDisplayMode = getCategoryDisplayMode(spotlightDeal);
+const spotlightBarRatio = Math.max(
+  18,
+  Math.min(
+    90,
+    Math.round(
+      ((spotlightDisplayMode === 'value_gap'
+        ? spotlightDeal.coupang_price / spotlightDeal.regular_price
+        : spotlightDeal.unitPrice / spotlightDeal.regularUnitPrice) || 0.6) * 100,
+    ),
+  ),
+);
 
 const categoryCounts = new Map<string, number>();
 for (const cat of CATEGORIES) {
@@ -320,9 +328,9 @@ const pageDescription =
               <a
                 href={`/item/${item.slug}`}
                 class="card-text-link"
-                aria-label={`查看 ${item.brand} ${item.name} 單價拆解與比價分析`}
+                aria-label={`查看 ${item.brand} ${item.name} 單價拆解與比價 FAQ`}
               >
-                查看單價拆解與比價分析
+                查看單價拆解與比價 FAQ
               </a>
               <button
                 type="button"
