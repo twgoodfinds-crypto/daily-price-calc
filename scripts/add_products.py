@@ -556,6 +556,32 @@ def _strip_duplicate_brand(brand: str, name: str) -> str:
     return cleaned_name
 
 
+def _apply_xmas_best_for(
+    best_for: str,
+    *,
+    xmas: bool = False,
+    xmas_audience: str | None = None,
+) -> str:
+    """確保聖誕交換禮物商品的 best_for 符合前端 XMAS_GIFT_RE 與對象細項規則。"""
+    if not xmas and not xmas_audience:
+        return best_for
+    parts = [best_for] if best_for else []
+    if "聖誕" not in best_for and "交換禮物" not in best_for:
+        parts.append("聖誕交換禮物")
+    if xmas_audience == "適合女生" and not re.search(
+        r"護手霜|香氛|蠟燭|擴香|面膜|美妝|唇膜|融蠟燈", best_for
+    ):
+        parts.append("適合女生香氛美妝送禮")
+    elif xmas_audience == "適合男生" and not re.search(
+        r"保溫杯|隨行杯|行動電源|快充|濾掛咖啡|咖啡|茶禮|茶葉|筋膜槍|按摩|暖風機|刮鬍|3C",
+        best_for,
+    ):
+        parts.append("適合男生3C實用送禮")
+    elif xmas_audience == "男女通用" and "男女通用" not in best_for:
+        parts.append("男女通用交換禮物")
+    return "，".join(p for p in parts if p)
+
+
 def normalize_parsed_product(
     parsed: ParsedProduct,
     entry: UrlEntry,
@@ -640,7 +666,11 @@ def normalize_parsed_product(
         "god_tier_unit_price": god_tier_unit_price,
         "coupang_affiliate_url": entry.affiliate_url,
         "features": features,
-        "best_for": parsed.best_for.strip(),
+        "best_for": _apply_xmas_best_for(
+            parsed.best_for.strip(),
+            xmas=os.environ.get("DAILY_PRICE_XMAS") == "1",
+            xmas_audience=os.environ.get("DAILY_PRICE_XMAS_AUDIENCE") or None,
+        ),
         "editor_note": editor_note,
         "seo": seo_dict,
         "updated_at": today_str,
@@ -1210,6 +1240,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="自訂 Git commit 訊息",
     )
     parser.add_argument(
+        "--xmas",
+        action="store_true",
+        help="標記此批匯入商品為「🎄 聖誕交換禮物」專區商品",
+    )
+    parser.add_argument(
+        "--xmas-audience",
+        choices=("適合女生", "適合男生", "男女通用"),
+        default=None,
+        help="指定聖誕交換禮物對象細項（適合女生／適合男生／男女通用）",
+    )
+    parser.add_argument(
         "--model",
         type=str,
         default=None,
@@ -1243,6 +1284,10 @@ def main() -> int:
     _configure_stdio_utf8()
     dotenv_vars, key_source = load_env_configuration(PROJECT_ROOT)
     args = build_arg_parser().parse_args()
+    if args.xmas or args.xmas_audience:
+        os.environ["DAILY_PRICE_XMAS"] = "1"
+    if args.xmas_audience:
+        os.environ["DAILY_PRICE_XMAS_AUDIENCE"] = args.xmas_audience
 
     api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
     if not api_key:

@@ -23,3 +23,10 @@ scripts/coupang_feed.json
 # OS
 .DS_Store
 Thumbs.db
+
+# Local backup & manual import temp files
+*.bak
+*.bak_*
+*.budgetbak
+*.prebudget.bak
+scripts/manual_url.txt
