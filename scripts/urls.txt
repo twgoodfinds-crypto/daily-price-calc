@@ -5,3 +5,6 @@
 # 以 # 開頭的註解行與空行會自動略過。範例：
 # https://www.tw.coupang.com/vp/products/123456789?itemId=111222333
 # https://www.tw.coupang.com/vp/products/987654321 | https://coupa.ng/example
+
+https://www.tw.coupang.com/products/21009059906851
+https://www.tw.coupang.com/products/152303256420352
