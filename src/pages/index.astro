@@ -5,7 +5,7 @@ import DealCard from '../components/DealCard.astro';
 import {
   getAllProductsWithMetrics,
   getLatestDataInfo,
-  getTopHighlightProducts,
+  getPeerSubGroup,
   type Category,
 } from '../lib/pricing';
 import { SITE_CONFIG } from '../lib/siteConfig';
@@ -13,15 +13,48 @@ import { SITE_CONFIG } from '../lib/siteConfig';
 const rawDeduped = getAllProductsWithMetrics();
 const latestInfo = getLatestDataInfo(rawDeduped);
 
-// 預設排序：最新上架（依更新日期新到舊，同日依現省金額高到低）
+// 預設排序：現省金額最多（同金額依省 % 高到低）
 const products = [...rawDeduped].sort(
   (a, b) =>
-    b.updatedTimestampNum - a.updatedTimestampNum ||
     b.savingsAmount - a.savingsAmount ||
+    b.savingsPercent - a.savingsPercent ||
+    b.updatedTimestampNum - a.updatedTimestampNum ||
     b.sourceIndex - a.sourceIndex,
 );
 
-const topDeals = getTopHighlightProducts(products, latestInfo.latestDateIso, 5);
+// Top 5 改選真正現省金額最多的 5 款，且預設首頁下方清單不重複顯示
+const topDeals = products.slice(0, 5);
+const topDealSlugs = new Set(topDeals.map((item) => item.slug));
+
+const SUBGROUP_LABELS: Record<string, string> = {
+  tissue: '衛生紙',
+  wipes: '濕紙巾',
+  kitchen_towel: '廚房紙巾',
+  laundry_pods: '洗衣球',
+  scent_beads: '香香豆',
+  filter: '濾芯',
+  cleaner: '清潔劑',
+  bath_wash: '沐浴／洗手',
+  scrub_cloth: '菜瓜布／抹布',
+  food_wrap: '保鮮膜／袋',
+  trash_strainer: '垃圾袋／濾網',
+  daily_other: '其他日用',
+  diaper: '尿布／拉拉褲',
+  baby_wipes: '嬰兒濕巾',
+  baby_snack: '寶寶米餅',
+  baby_other: '其他母嬰',
+  snack: '零食餅乾',
+  drink: '飲品／咖啡茶',
+  skincare: '臉部保養',
+  hair_care: '洗護髮',
+  toner_pad: '棉片',
+  cleanser: '洗卸潔顏',
+  appliance: '小家電',
+  fish_oil: '魚油',
+  probiotics: '益生菌',
+  lutein: '葉黃素',
+  supplement: '其他保健',
+};
 
 interface NavCategoryItem {
   id: string;
@@ -47,6 +80,24 @@ const navCategories: NavCategoryItem[] = [
   })),
 ];
 
+// 預先統計每個大分類底下的子分類清單
+const subgroupsByCategory: Record<string, Array<{ id: string; label: string; count: number }>> = {};
+for (const { id: catId } of categoryMap) {
+  const counts = new Map<string, number>();
+  for (const item of products) {
+    if (item.category !== catId) continue;
+    const sg = getPeerSubGroup(item);
+    counts.set(sg, (counts.get(sg) || 0) + 1);
+  }
+  subgroupsByCategory[catId] = Array.from(counts.entries())
+    .map(([sgId, count]) => ({
+      id: sgId,
+      label: SUBGROUP_LABELS[sgId] || sgId,
+      count,
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
 const pageTitle = '酷澎精選比價表｜日用・母嬰・零食・韓妝・保健單價試算';
 const pageDescription =
   '每天 12:00 更新酷澎比價清單！自動幫你算好每抽、每片、每顆、每包單價與現省金額，手機一滑快速找到最低價直接買。';
@@ -71,16 +122,16 @@ const pageDescription =
     </div>
   </section>
 
-  {/* 首屏置頂區塊：🔥 今日必買 Top 5／最新上架 */}
+  {/* 首屏置頂區塊：🔥 今日必買 Top 5（現省最多） */}
   {topDeals.length > 0 && (
     <section
       id="top-deals-section"
       class="top-deals-section"
-      aria-label="今日必買 Top 5 與最新上架"
+      aria-label="今日必買 Top 5 現省最多"
     >
       <div class="top-deals-head">
         <div class="top-deals-title-wrap">
-          <h2 class="top-deals-title">🔥 今日必買 Top 5／最新上架</h2>
+          <h2 class="top-deals-title">🔥 今日必買 Top 5（現省最多）</h2>
           <span class="top-deals-swipe-hint" aria-hidden="true">左右滑看更多 →</span>
         </div>
         {latestInfo.todayNewCount > 0 && (
@@ -110,7 +161,7 @@ const pageDescription =
     </section>
   )}
 
-  {/* 手機固定導覽列（下滑時固定在螢幕上方，精簡不佔高度） */}
+  {/* 手機固定導覽列（搜尋、排序、主分類、手機子分類膠囊） */}
   <section id="sticky-toolbar" class="sticky-toolbar" aria-label="搜尋、分類與排序工具列">
     <div class="sticky-toolbar-inner">
       <div class="sticky-row-controls">
@@ -152,20 +203,16 @@ const pageDescription =
         <div class="sort-select-wrap">
           <label for="catalog-sort" class="sr-only">排序方式</label>
           <select id="catalog-sort" class="sort-select" aria-label="排序方式">
-            <option value="newest" selected>最新上架</option>
-            <option value="savings-amount-desc">現省金額最多</option>
+            <option value="savings-amount-desc" selected>現省金額最多</option>
             <option value="savings-percent-desc">省 % 最多</option>
             <option value="unit-asc">單價最低</option>
             <option value="price-asc">價格低到高</option>
+            <option value="newest">最新上架</option>
           </select>
         </div>
       </div>
 
-      <div
-        class="category-pills-rail"
-        role="group"
-        aria-label="依商品分類篩選"
-      >
+      <div class="category-pills-rail" role="group" aria-label="依商品分類篩選">
         {navCategories.map((cat) => (
           <button
             type="button"
@@ -179,17 +226,26 @@ const pageDescription =
           </button>
         ))}
       </div>
+
+      {/* 手機與平板版子分類橫向膠囊（點大分類時自動出現） */}
+      <div
+        id="mobile-subfilter-bar"
+        class="mobile-subfilter-bar"
+        role="group"
+        aria-label="依商品種類細分篩選"
+        hidden
+      ></div>
     </div>
   </section>
 
   {/* 清單數量與狀態提示 */}
   <div class="catalog-meta-bar" aria-live="polite">
     <span class="catalog-meta-count tabular-nums">
-      顯示 <strong id="visible-count-num">{products.length}</strong> / {products.length} 款
+      顯示 <strong id="visible-count-num">{products.length - topDeals.length}</strong> / {products.length} 款
     </span>
     <div class="catalog-meta-right">
       <span id="sort-hint-text" class="catalog-meta-hint">
-        點任一卡片直接前往酷澎賣場
+        依現省金額由高到低排序
       </span>
       <button type="button" id="toolbar-reset-btn" class="reset-chip-btn" hidden>
         重設篩選
@@ -197,54 +253,73 @@ const pageDescription =
     </div>
   </div>
 
-  {/* 完整比價商品卡片清單 */}
-  <section id="product-grid" class="deal-grid" aria-label="酷澎精選比價清單">
-    {products.map((item, idx) => {
-      const isNew = item.updatedDateIso === latestInfo.latestDateIso;
-      const searchText = `${item.brand} ${item.name} ${item.category} ${item.best_for ?? ''}`.toLowerCase();
-      return (
-        <DealCard
-          product={item}
-          isTodayNew={isNew}
-          placement="home_card"
-          eager={idx < 4}
-          extraClass="js-catalog-card"
-          dataAttrs={{
-            'data-index': idx,
-            'data-category': item.category,
-            'data-today-new': isNew ? 'true' : 'false',
-            'data-updated-num': item.updatedTimestampNum,
-            'data-savings-amount': Math.round(item.savingsAmount),
-            'data-savings-percent': item.savingsPercent.toFixed(2),
-            'data-coupang-price': item.coupang_price,
-            'data-sort-unit-price': item.parsedUnit ? item.parsedUnit.sortUnitPrice.toFixed(6) : '',
-            'data-unit-label': item.parsedUnit ? item.parsedUnit.unitLabel : '',
-            'data-search': searchText,
-          }}
-        />
-      );
-    })}
-  </section>
+  {/* 桌面版左側商品種類篩選欄 ＋ 右側商品卡片清單 */}
+  <div id="catalog-layout" class="catalog-layout">
+    <aside id="category-sidebar" class="category-sidebar" aria-label="商品種類篩選" hidden>
+      <div class="sidebar-header">
+        <h2 id="sidebar-cat-title" class="sidebar-cat-title">商品種類</h2>
+        <button type="button" id="sidebar-clear-btn" class="sidebar-clear-btn" hidden>
+          清除種類
+        </button>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-group-label">選擇種類</div>
+        <div id="sidebar-subgroup-list" class="sidebar-btn-list"></div>
+      </div>
+    </aside>
 
-  <div id="empty-state" class="empty-state" hidden>
-    <p>找不到符合條件的商品，試試換個關鍵字或點下方重設篩選。</p>
-    <button type="button" id="reset-filters-btn" class="reset-primary-btn">
-      顯示全部 {products.length} 款商品
-    </button>
+    <div class="catalog-main">
+      <section id="product-grid" class="deal-grid" aria-label="酷澎精選比價清單">
+        {products.map((item, idx) => {
+          const isNew = item.updatedDateIso === latestInfo.latestDateIso;
+          const subGroup = getPeerSubGroup(item);
+          const subLabel = SUBGROUP_LABELS[subGroup] || subGroup;
+          const searchText = `${item.brand} ${item.name} ${item.category} ${subLabel} ${item.best_for ?? ''}`.toLowerCase();
+          return (
+            <DealCard
+              product={item}
+              isTodayNew={isNew}
+              placement="home_card"
+              eager={idx < 4}
+              extraClass="js-catalog-card"
+              dataAttrs={{
+                'data-index': idx,
+                'data-category': item.category,
+                'data-subgroup': subGroup,
+                'data-today-new': isNew ? 'true' : 'false',
+                'data-is-top5': topDealSlugs.has(item.slug) ? 'true' : 'false',
+                'data-updated-num': item.updatedTimestampNum,
+                'data-savings-amount': Math.round(item.savingsAmount),
+                'data-savings-percent': item.savingsPercent.toFixed(2),
+                'data-coupang-price': item.coupang_price,
+                'data-sort-unit-price': item.parsedUnit ? item.parsedUnit.sortUnitPrice.toFixed(6) : '',
+                'data-unit-label': item.parsedUnit ? item.parsedUnit.unitLabel : '',
+                'data-search': searchText,
+              }}
+            />
+          );
+        })}
+      </section>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p>找不到符合條件的商品，試試換個關鍵字或點下方重設篩選。</p>
+        <button type="button" id="reset-filters-btn" class="reset-primary-btn">
+          顯示全部 {products.length} 款商品
+        </button>
+      </div>
+    </div>
   </div>
 
   <AdSlot slotKey="home-feed" />
 </BaseLayout>
 
-<script>
-  const categoryButtons = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[data-filter-category]'),
-  );
+<script define:vars={{ subgroupsByCategory }}>
+  const categoryButtons = Array.from(document.querySelectorAll('[data-filter-category]'));
   const searchInput = document.getElementById('catalog-search');
   const searchClearBtn = document.getElementById('search-clear-btn');
   const sortSelect = document.getElementById('catalog-sort');
   const grid = document.getElementById('product-grid');
-  const cards = Array.from(document.querySelectorAll<HTMLElement>('.js-catalog-card'));
+  const cards = Array.from(document.querySelectorAll('.js-catalog-card'));
   const visibleCountNum = document.getElementById('visible-count-num');
   const sortHintText = document.getElementById('sort-hint-text');
   const emptyState = document.getElementById('empty-state');
@@ -253,8 +328,14 @@ const pageDescription =
   const topDealsSection = document.getElementById('top-deals-section');
   const jumpTodayNewBtn = document.getElementById('jump-today-new-btn');
   const stickyToolbar = document.getElementById('sticky-toolbar');
+  const catalogLayout = document.getElementById('catalog-layout');
+  const categorySidebar = document.getElementById('category-sidebar');
+  const sidebarCatTitle = document.getElementById('sidebar-cat-title');
+  const sidebarClearBtn = document.getElementById('sidebar-clear-btn');
+  const sidebarSubgroupList = document.getElementById('sidebar-subgroup-list');
+  const mobileSubfilterBar = document.getElementById('mobile-subfilter-bar');
 
-  const SHORT_TO_CATEGORY: Record<string, string> = {
+  const SHORT_TO_CATEGORY = {
     全部: '全部',
     今日新增: '今日新增',
     日用: '生活日用',
@@ -270,12 +351,17 @@ const pageDescription =
   };
 
   let activeCategory = '全部';
-  let activeSort = 'newest';
+  let activeSubgroup = '全部';
+  let activeSort = 'savings-amount-desc';
 
   const params = new URLSearchParams(window.location.search);
   const qCat = params.get('category');
   if (qCat && SHORT_TO_CATEGORY[qCat]) {
     activeCategory = SHORT_TO_CATEGORY[qCat];
+  }
+  const qSub = params.get('sub');
+  if (qSub) {
+    activeSubgroup = qSub;
   }
   const qKeyword = params.get('q');
   if (qKeyword && searchInput instanceof HTMLInputElement) {
@@ -300,6 +386,63 @@ const pageDescription =
     });
   }
 
+  function renderSubfilters() {
+    const list = subgroupsByCategory[activeCategory];
+    if (!list || list.length === 0) {
+      if (categorySidebar) categorySidebar.hidden = true;
+      if (catalogLayout) catalogLayout.classList.remove('has-sidebar');
+      if (mobileSubfilterBar) {
+        mobileSubfilterBar.hidden = true;
+        mobileSubfilterBar.innerHTML = '';
+      }
+      return;
+    }
+
+    if (sidebarCatTitle) sidebarCatTitle.textContent = `${activeCategory}・種類`;
+    if (sidebarClearBtn) sidebarClearBtn.hidden = activeSubgroup === '全部';
+    if (categorySidebar) categorySidebar.hidden = false;
+    if (catalogLayout) catalogLayout.classList.add('has-sidebar');
+
+    const totalInCat = list.reduce((sum, item) => sum + item.count, 0);
+    const items = [{ id: '全部', label: '全部種類', count: totalInCat }, ...list];
+
+    if (sidebarSubgroupList) {
+      sidebarSubgroupList.innerHTML = '';
+      items.forEach((sg) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `sidebar-filter-btn ${activeSubgroup === sg.id ? 'is-active' : ''}`;
+        btn.innerHTML = `<span class="sidebar-filter-name">${sg.label}</span><span class="sidebar-filter-count tabular-nums">${sg.count}</span>`;
+        btn.addEventListener('click', () => {
+          activeSubgroup = sg.id;
+          renderSubfilters();
+          syncUrl();
+          applyFiltersAndSort();
+        });
+        sidebarSubgroupList.appendChild(btn);
+      });
+    }
+
+    if (mobileSubfilterBar) {
+      mobileSubfilterBar.hidden = false;
+      mobileSubfilterBar.innerHTML = '';
+      items.forEach((sg) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `subfilter-pill ${activeSubgroup === sg.id ? 'is-active' : ''}`;
+        btn.innerHTML = `<span>${sg.label}</span><span class="subfilter-pill-count tabular-nums">${sg.count}</span>`;
+        btn.addEventListener('click', () => {
+          activeSubgroup = sg.id;
+          renderSubfilters();
+          syncUrl();
+          applyFiltersAndSort();
+          btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        });
+        mobileSubfilterBar.appendChild(btn);
+      });
+    }
+  }
+
   function syncUrl() {
     const nextUrl = new URL(window.location.href);
     if (activeCategory === '全部') {
@@ -307,13 +450,18 @@ const pageDescription =
     } else {
       nextUrl.searchParams.set('category', activeCategory);
     }
+    if (activeSubgroup === '全部' || !subgroupsByCategory[activeCategory]) {
+      nextUrl.searchParams.delete('sub');
+    } else {
+      nextUrl.searchParams.set('sub', activeSubgroup);
+    }
     const kw = searchInput instanceof HTMLInputElement ? searchInput.value.trim() : '';
     if (kw) {
       nextUrl.searchParams.set('q', kw);
     } else {
       nextUrl.searchParams.delete('q');
     }
-    if (activeSort === 'newest') {
+    if (activeSort === 'savings-amount-desc') {
       nextUrl.searchParams.delete('sort');
     } else {
       nextUrl.searchParams.set('sort', activeSort);
@@ -321,39 +469,24 @@ const pageDescription =
     window.history.replaceState({}, '', nextUrl.toString());
   }
 
-  function emitFilterEvent(trigger: string) {
-    const track = (
-      window as unknown as {
-        __dailyCalcTrack?: (name: string, payload?: Record<string, unknown>) => void;
-      }
-    ).__dailyCalcTrack;
-    if (!track) return;
-    track('filter_products', {
-      trigger,
-      filter_category: activeCategory,
-      sort_mode: activeSort,
-      has_keyword:
-        searchInput instanceof HTMLInputElement && searchInput.value.trim().length > 0,
-    });
-  }
-
   function applyFiltersAndSort() {
-    const rawKeyword =
-      searchInput instanceof HTMLInputElement ? searchInput.value.trim() : '';
-    const keywordTokens = rawKeyword
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean);
+    const rawKeyword = searchInput instanceof HTMLInputElement ? searchInput.value.trim() : '';
+    const keywordTokens = rawKeyword.toLowerCase().split(/\s+/).filter(Boolean);
 
     if (searchClearBtn) {
       searchClearBtn.hidden = rawKeyword.length === 0;
     }
 
+    const showTop5 = rawKeyword.length === 0 && activeCategory === '全部';
+    if (topDealsSection) {
+      topDealsSection.hidden = !showTop5;
+    }
+
     const sortedCards = [...cards].sort((a, b) => {
-      if (activeSort === 'savings-amount-desc') {
+      if (activeSort === 'newest') {
         return (
-          Number(b.dataset.savingsAmount || 0) - Number(a.dataset.savingsAmount || 0) ||
-          Number(b.dataset.savingsPercent || 0) - Number(a.dataset.savingsPercent || 0)
+          Number(b.dataset.updatedNum || 0) - Number(a.dataset.updatedNum || 0) ||
+          Number(b.dataset.savingsAmount || 0) - Number(a.dataset.savingsAmount || 0)
         );
       }
       if (activeSort === 'savings-percent-desc') {
@@ -376,17 +509,19 @@ const pageDescription =
           Number(b.dataset.savingsPercent || 0) - Number(a.dataset.savingsPercent || 0)
         );
       }
-      // newest（預設）
+      // savings-amount-desc（預設）
       return Number(a.dataset.index || 0) - Number(b.dataset.index || 0);
     });
 
     let visibleCount = 0;
-    const visibleUnits = new Set<string>();
+    const visibleUnits = new Set();
     const frag = document.createDocumentFragment();
 
     sortedCards.forEach((card) => {
       const cardCat = card.dataset.category || '';
+      const cardSub = card.dataset.subgroup || '';
       const isTodayNew = card.dataset.todayNew === 'true';
+      const isTop5 = card.dataset.isTop5 === 'true';
       const searchCorpus = card.dataset.search || '';
 
       const matchesCategory =
@@ -396,11 +531,19 @@ const pageDescription =
             ? isTodayNew
             : cardCat === activeCategory;
 
+      const matchesSubgroup =
+        activeSubgroup === '全部' || !subgroupsByCategory[activeCategory]
+          ? true
+          : cardSub === activeSubgroup;
+
       const matchesKeyword =
         keywordTokens.length === 0 ||
         keywordTokens.every((token) => searchCorpus.includes(token));
 
-      const isVisible = matchesCategory && matchesKeyword;
+      // 當上方 Top 5 顯示時，主清單自動隱藏這 5 款避免重複
+      const hideDuplicateTop5 = showTop5 && isTop5;
+
+      const isVisible = matchesCategory && matchesSubgroup && matchesKeyword && !hideDuplicateTop5;
       card.hidden = !isVisible;
       card.classList.toggle('is-filtered-out', !isVisible);
 
@@ -422,12 +565,10 @@ const pageDescription =
     }
 
     const isDefaultView =
-      activeCategory === '全部' && rawKeyword.length === 0 && activeSort === 'newest';
-
-    // 有搜尋或切換特定分類時收起 Top 5，讓篩選結果立刻出現在眼前
-    if (topDealsSection) {
-      topDealsSection.hidden = rawKeyword.length > 0 || activeCategory !== '全部';
-    }
+      activeCategory === '全部' &&
+      activeSubgroup === '全部' &&
+      rawKeyword.length === 0 &&
+      activeSort === 'savings-amount-desc';
 
     if (toolbarResetBtn) {
       toolbarResetBtn.hidden = isDefaultView;
@@ -440,10 +581,10 @@ const pageDescription =
     if (sortHintText) {
       if (activeSort === 'unit-asc' && visibleUnits.size > 1) {
         const preview = Array.from(visibleUnits).slice(0, 3).join('／');
-        sortHintText.textContent = `目前混有 ${preview} 等單位，先點分類再比單價最準`;
+        sortHintText.textContent = `目前混有 ${preview} 等單位，先點分類與種類再比單價最準`;
         sortHintText.classList.add('is-warn');
-      } else if (activeSort === 'savings-amount-desc') {
-        sortHintText.textContent = '依現省金額由高到低排序';
+      } else if (activeSort === 'newest') {
+        sortHintText.textContent = '依最新上架日期排序';
         sortHintText.classList.remove('is-warn');
       } else if (activeSort === 'savings-percent-desc') {
         sortHintText.textContent = '依較他網省 % 由高到低排序';
@@ -452,7 +593,7 @@ const pageDescription =
         sortHintText.textContent = '依酷澎售價由低到高排序';
         sortHintText.classList.remove('is-warn');
       } else {
-        sortHintText.textContent = '點任一卡片直接前往酷澎賣場';
+        sortHintText.textContent = '依現省金額由高到低排序';
         sortHintText.classList.remove('is-warn');
       }
     }
@@ -469,33 +610,39 @@ const pageDescription =
   categoryButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const nextCat = btn.dataset.filterCategory || '全部';
-      activeCategory = nextCat;
+      if (nextCat !== activeCategory) {
+        activeCategory = nextCat;
+        activeSubgroup = '全部';
+      }
       syncCategoryButtons();
+      renderSubfilters();
       syncUrl();
       applyFiltersAndSort();
       scrollToToolbarIfNeeded();
       btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-      emitFilterEvent('category_tab');
     });
+  });
+
+  sidebarClearBtn?.addEventListener('click', () => {
+    activeSubgroup = '全部';
+    renderSubfilters();
+    syncUrl();
+    applyFiltersAndSort();
   });
 
   jumpTodayNewBtn?.addEventListener('click', () => {
     activeCategory = '今日新增';
+    activeSubgroup = '全部';
     syncCategoryButtons();
+    renderSubfilters();
     syncUrl();
     applyFiltersAndSort();
     stickyToolbar?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    emitFilterEvent('jump_today_new');
   });
 
-  let searchTrackTimer: number | undefined;
   searchInput?.addEventListener('input', () => {
     syncUrl();
     applyFiltersAndSort();
-    window.clearTimeout(searchTrackTimer);
-    if (searchInput instanceof HTMLInputElement && searchInput.value.trim()) {
-      searchTrackTimer = window.setTimeout(() => emitFilterEvent('keyword_search'), 700);
-    }
   });
 
   searchClearBtn?.addEventListener('click', () => {
@@ -505,32 +652,32 @@ const pageDescription =
     }
     syncUrl();
     applyFiltersAndSort();
-    emitFilterEvent('search_clear');
   });
 
   sortSelect?.addEventListener('change', () => {
     if (sortSelect instanceof HTMLSelectElement) {
-      activeSort = sortSelect.value || 'newest';
+      activeSort = sortSelect.value || 'savings-amount-desc';
     }
     syncUrl();
     applyFiltersAndSort();
-    emitFilterEvent('sort_select');
   });
 
   function resetAllFilters() {
     activeCategory = '全部';
-    activeSort = 'newest';
+    activeSubgroup = '全部';
+    activeSort = 'savings-amount-desc';
     if (searchInput instanceof HTMLInputElement) searchInput.value = '';
-    if (sortSelect instanceof HTMLSelectElement) sortSelect.value = 'newest';
+    if (sortSelect instanceof HTMLSelectElement) sortSelect.value = 'savings-amount-desc';
     syncCategoryButtons();
+    renderSubfilters();
     syncUrl();
     applyFiltersAndSort();
-    emitFilterEvent('reset_all');
   }
 
   resetBtn?.addEventListener('click', resetAllFilters);
   toolbarResetBtn?.addEventListener('click', resetAllFilters);
 
   syncCategoryButtons();
+  renderSubfilters();
   applyFiltersAndSort();
 </script>

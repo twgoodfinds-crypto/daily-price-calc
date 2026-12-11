@@ -45,13 +45,6 @@ const regularText =
 const savingsText =
   product.savingsAmount > 0 ? formatCurrency(product.savingsAmount) : null;
 const roundedSavePct = Math.round(product.savingsPercent);
-
-// 左上角單一最強標籤（優先順序：今日新增 > 省 XX%）
-const topBadge = isTodayNew
-  ? { text: '今日新增', kind: 'new' as const }
-  : roundedSavePct > 0
-    ? { text: `省 ${roundedSavePct}%`, kind: 'save' as const }
-    : null;
 ---
 
 <a
@@ -72,10 +65,13 @@ const topBadge = isTodayNew
 >
   <div class="deal-thumb-wrap">
     <ProductThumb product={product} variant="card" eager={eager} />
-    {topBadge && (
-      <span class={`deal-badge deal-badge--${topBadge.kind} tabular-nums`}>
-        {topBadge.text}
-      </span>
+    {(isTodayNew || roundedSavePct > 0) && (
+      <div class="deal-badge-group tabular-nums">
+        {isTodayNew && <span class="deal-badge deal-badge--new">今日新增</span>}
+        {roundedSavePct > 0 && (
+          <span class="deal-badge deal-badge--save">省 {roundedSavePct}%</span>
+        )}
+      </div>
     )}
   </div>
 
@@ -83,6 +79,12 @@ const topBadge = isTodayNew
     <h3 class="deal-title">{displayTitle}</h3>
 
     <div class="deal-price-block">
+      {savingsText && (
+        <div class="deal-savings-row">
+          <span class="deal-savings-hero tabular-nums">現省 ${savingsText}</span>
+        </div>
+      )}
+
       <div class="deal-price-row tabular-nums">
         <span class="deal-price-coupang">
           <span class="deal-price-prefix">酷澎</span> ${coupangText}
@@ -91,12 +93,6 @@ const topBadge = isTodayNew
           <span class="deal-price-regular">他網約 ${regularText}</span>
         )}
       </div>
-
-      {savingsText && (
-        <div class="deal-savings-row">
-          <span class="deal-savings-chip tabular-nums">現省 ${savingsText}</span>
-        </div>
-      )}
     </div>
 
     {product.parsedUnit && (
