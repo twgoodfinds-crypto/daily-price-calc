@@ -4712,3 +4712,39 @@ body.is-modal-open {
 .bookmark-modal-ok:hover {
   background: #D9381E;
 }
+
+/* === 2026-12 優化：雙標籤、現省紅字放大、左側欄三欄格線 === */
+.deal-badge-group {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.deal-badge-group .deal-badge { position: static; }
+.deal-savings-hero {
+  display: inline-flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #D92B1C;
+}
+@media (min-width: 768px) {
+  .deal-savings-hero { font-size: 18px; }
+}
+.deal-price-coupang { font-size: 15px; font-weight: 800; color: #1C1B1A; }
+@media (min-width: 768px) {
+  .deal-price-coupang { font-size: 16px; }
+}
+@media (min-width: 1024px) {
+  .catalog-layout.has-sidebar .deal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
