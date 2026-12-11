@@ -3,7 +3,7 @@ import '../styles/global.css';
 import AdSlot from '../components/AdSlot.astro';
 import { getAdsConfig, isValidAdsenseClient } from '../lib/ads';
 import { getAnalyticsConfig } from '../lib/analytics';
-import { CATEGORIES } from '../lib/pricing';
+import { getInstagramProfileUrl, SITE_CONFIG } from '../lib/siteConfig';
 
 interface Props {
   title: string;
@@ -12,6 +12,7 @@ interface Props {
   ogType?: 'website' | 'article';
   ogImage?: string;
   hasStickyCta?: boolean;
+  isHome?: boolean;
 }
 
 const {
@@ -21,9 +22,8 @@ const {
   ogType = 'website',
   ogImage,
   hasStickyCta = false,
+  isHome = false,
 } = Astro.props;
-
-const navCategories = CATEGORIES;
 
 const siteBase = Astro.site ?? new URL('https://daily-price-calc.pages.dev');
 const canonicalURL = new URL(canonicalPath, siteBase).toString();
@@ -33,6 +33,9 @@ const shouldLoadAdsenseScript =
   adsConfig.mode === 'adsense' &&
   isValidAdsenseClient(adsConfig.adsenseClient);
 const analyticsConfig = getAnalyticsConfig();
+
+const igHandle = SITE_CONFIG.instagramHandle.trim().replace(/^@+/, '');
+const igUrl = getInstagramProfileUrl();
 ---
 
 <!doctype html>
@@ -51,7 +54,7 @@ const analyticsConfig = getAnalyticsConfig();
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <meta property="og:locale" content="zh_TW" />
@@ -98,9 +101,9 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
     )}
     <slot name="head" />
   </head>
-  <body class={hasStickyCta ? 'has-sticky-cta' : ''}>
+  <body class={`${hasStickyCta ? 'has-sticky-cta' : ''} ${isHome ? 'is-home-page' : ''}`.trim()}>
     <a href="#main-content" class="skip-link">跳到主要內容</a>
-    <header class="site-header" id="site-header">
+    <header class={`site-header ${isHome ? 'site-header--home' : ''}`.trim()} id="site-header">
       <div class="container header-inner">
         <a href="/" class="brand-link" aria-label="DAILY CALC 酷澎單價選物 首頁">
           <svg
@@ -110,7 +113,7 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.5"
+            stroke-width="1.6"
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
@@ -125,30 +128,25 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
           <span class="brand-wordmark">
             <span class="brand-en">DAILY CALC</span>
             <span class="brand-sep" aria-hidden="true">｜</span>
-            <span class="brand-zh">酷澎單價選物</span>
+            <span class="brand-zh">酷澎單價比價</span>
           </span>
         </a>
 
         <div class="header-actions">
-          <div class="nav-search-wrap">
-            <svg class="nav-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input
-              type="search"
-              id="nav-keyword-search"
-              class="nav-search-input"
-              placeholder="搜尋品牌或品項..."
-              aria-label="搜尋品牌或商品關鍵字"
-            />
-          </div>
-
-          <label class="nav-god-toggle" title="只看低於神價線商品">
-            <input type="checkbox" id="nav-god-tier-only" class="nav-god-checkbox" />
-            <span class="nav-god-switch" aria-hidden="true"></span>
-            <span class="nav-god-label">只看神價</span>
-          </label>
+          {!isHome && (
+            <a href="/" class="header-back-pill">
+              ← 完整比價表
+            </a>
+          )}
+          <button
+            type="button"
+            class="bookmark-trigger-btn"
+            data-open-bookmark
+            aria-haspopup="dialog"
+            aria-controls="bookmark-modal"
+          >
+            📌 加入書籤
+          </button>
         </div>
       </div>
     </header>
@@ -162,27 +160,104 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
 
     <footer class="site-footer">
       <div class="container footer-stack">
+        <section class="footer-ig-banner" aria-label="Instagram 精選好物導流">
+          <p class="footer-ig-text">
+            每天精選好物先發在{' '}
+            {igUrl && igHandle ? (
+              <a
+                href={igUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="footer-ig-link"
+              >
+                IG（@{igHandle}）
+              </a>
+            ) : (
+              <strong class="footer-ig-strong">IG</strong>
+            )}
+            ，這裡是完整比價表。
+          </p>
+        </section>
+
         <div class="footer-inner">
           <div class="footer-identity">
             <strong>酷澎精選比價筆記｜台灣家用消耗品實算資料庫</strong>
             <p class="footer-desc">
-              將台灣家庭常購的生活日用、母嬰用品、零食團購、韓系美妝護髮與保健小家電拆算為單抽、單顆、單包與單毫升實價，對照一般通路均價，減少表面折扣帶來的採購誤判。
+              將台灣家庭常購的生活日用、母嬰用品、零食團購、韓系美妝護髮與保健小家電拆算為每抽、每片、每顆與每包實價，對照他網參考價，幫你一眼看懂真低價。
             </p>
           </div>
           <div class="footer-links">
             <a href="/">首頁總覽</a>
             <a href="/sitemap-index.xml">網站地圖</a>
+            <button type="button" class="footer-bookmark-link" data-open-bookmark>
+              📌 加入書籤
+            </button>
           </div>
         </div>
 
         <section class="footer-disclaimer" aria-label="聯盟行銷與價格聲明">
           <div class="footer-disclaimer-title">聯盟行銷與價格聲明</div>
           <p class="footer-disclaimer-text">
-            本站為 Coupang 酷澎合作夥伴（Coupang Partners），站內所有購買按鈕與連結皆直接導向 Coupang 酷澎台灣官方頁面結帳出貨，絕不向消費者額外收取任何費用，亦不影響您享有的官方折扣。頁面所顯示之售價與折數為系統定時同步之「價格快照」參考，實際結帳金額、折價券與庫存請以酷澎官方頁面當下顯示為準。
+            省 % 係對比蝦皮／momo 同規格參考價，價格與庫存以賣場頁面為準。本站含分潤連結（Coupang Partners），透過連結購買價格不變，站長會取得佣金。
           </p>
         </section>
       </div>
     </footer>
+
+    {/* 輕量「加入書籤／加入主畫面」教學提示視窗 */}
+    <div
+      id="bookmark-modal"
+      class="bookmark-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bookmark-modal-title"
+      hidden
+    >
+      <div class="bookmark-modal-backdrop" data-close-bookmark></div>
+      <div class="bookmark-modal-card" role="document">
+        <div class="bookmark-modal-head">
+          <h2 id="bookmark-modal-title" class="bookmark-modal-title">📌 收藏比價表，下次 1 秒回來看</h2>
+          <button
+            type="button"
+            class="bookmark-modal-close"
+            data-close-bookmark
+            aria-label="關閉提示視窗"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="bookmark-modal-lead">
+          免註冊、免登入！加到手機主畫面或瀏覽器書籤，每天 12:00 更新後就能直接查單價。
+        </p>
+
+        <div class="bookmark-guide-list">
+          <div class="bookmark-guide-item">
+            <div class="bookmark-guide-os">iPhone / iPad（Safari）</div>
+            <ol class="bookmark-guide-steps">
+              <li>點選畫面下方工具列的 <strong>「分享」按鈕（方框加向上箭頭）</strong></li>
+              <li>往下滑選擇 <strong>「加入主畫面」</strong> 或 <strong>「加入書籤」</strong></li>
+              <li>點右上角 <strong>「新增」</strong> 就完成啦！</li>
+            </ol>
+          </div>
+
+          <div class="bookmark-guide-item">
+            <div class="bookmark-guide-os">Android（Chrome）</div>
+            <ol class="bookmark-guide-steps">
+              <li>點選畫面右上角的 <strong>「⋮」更多選單</strong></li>
+              <li>選擇 <strong>「加到主畫面」</strong>，或直接點上方 <strong>「☆ 星號」</strong> 加入書籤</li>
+            </ol>
+          </div>
+
+          <p class="bookmark-desktop-tip">
+            電腦版快捷鍵：Windows 按 <kbd>Ctrl</kbd> + <kbd>D</kbd>｜Mac 按 <kbd>⌘</kbd> + <kbd>D</kbd>
+          </p>
+        </div>
+
+        <button type="button" class="bookmark-modal-ok" data-close-bookmark>
+          我知道了
+        </button>
+      </div>
+    </div>
 
     <script is:inline define:vars={{ analyticsDebug: analyticsConfig.debug }}>
       (function () {
@@ -201,9 +276,54 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
 
         window.__dailyCalcTrack = trackSiteEvent;
 
+        var bookmarkModal = document.getElementById('bookmark-modal');
+        var lastBookmarkTrigger = null;
+
+        function openBookmarkModal(triggerEl) {
+          if (!bookmarkModal) return;
+          lastBookmarkTrigger = triggerEl || document.activeElement;
+          bookmarkModal.hidden = false;
+          document.body.classList.add('is-modal-open');
+          var okBtn = bookmarkModal.querySelector('.bookmark-modal-ok');
+          if (okBtn instanceof HTMLElement) {
+            okBtn.focus();
+          }
+          trackSiteEvent('open_bookmark_guide', {
+            page_path: window.location.pathname,
+          });
+        }
+
+        function closeBookmarkModal() {
+          if (!bookmarkModal || bookmarkModal.hidden) return;
+          bookmarkModal.hidden = true;
+          document.body.classList.remove('is-modal-open');
+          if (lastBookmarkTrigger instanceof HTMLElement) {
+            lastBookmarkTrigger.focus();
+          }
+        }
+
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            closeBookmarkModal();
+          }
+        });
+
         document.addEventListener('click', function (event) {
           var target = event.target;
           if (!(target instanceof Element)) return;
+
+          var openBtn = target.closest('[data-open-bookmark]');
+          if (openBtn) {
+            event.preventDefault();
+            openBookmarkModal(openBtn);
+            return;
+          }
+
+          if (target.closest('[data-close-bookmark]')) {
+            event.preventDefault();
+            closeBookmarkModal();
+            return;
+          }
 
           var shareBtn = target.closest('[data-share-copy]');
           if (shareBtn instanceof HTMLButtonElement) {
@@ -219,7 +339,7 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
 
             var lines = [
               '精算筆記｜' + itemName,
-              '酷澎現價：NT$' + coupangPrice + '（較一般通路省 ' + savingsPct + '%）',
+              '酷澎現價：NT$' + coupangPrice + '（較他網參考價省 ' + savingsPct + '%）',
               '實算單價：每' + unitName + ' NT$' + unitPrice,
               '完整比價試算：' + shareUrl
             ];
@@ -306,25 +426,6 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
             unit_price: Number(viewEl.dataset.coupangUnitPrice || 0) || 0,
             is_god_tier: viewEl.dataset.itemGodTier === 'true',
           });
-        }
-        var isHomePage = window.location.pathname === '/' || window.location.pathname === '/index.html';
-        if (!isHomePage) {
-          var navSearch = document.getElementById('nav-keyword-search');
-          var navGod = document.getElementById('nav-god-tier-only');
-          if (navSearch instanceof HTMLInputElement) {
-            navSearch.addEventListener('keydown', function (e) {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                var q = navSearch.value.trim();
-                window.location.href = q ? '/?q=' + encodeURIComponent(q) : '/';
-              }
-            });
-          }
-          if (navGod instanceof HTMLInputElement) {
-            navGod.addEventListener('change', function () {
-              window.location.href = navGod.checked ? '/?god=1' : '/';
-            });
-          }
         }
       })();
     </script>

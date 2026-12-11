@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import rawProducts from '../data/products.json';
 
 export type Category =
@@ -51,15 +53,38 @@ export interface Product {
   updated_at: string;
 }
 
+export interface ParsedUnitPrice {
+  unitLabel: string;
+  unitPrice: number;
+  displayText: string;
+  /** 用於「單價最低」排序之數值 */
+  sortUnitPrice: number;
+}
+
 export interface ProductWithMetrics extends Product {
   unitPrice: number;
   regularUnitPrice: number;
+  resolvedRegularPrice: number | null;
   savingsAmount: number;
   savingsPercent: number;
   isGodTier: boolean;
   godTierDiff: number;
   hasActivePromo: boolean;
   priceDropAmount: number;
+  parsedUnit: ParsedUnitPrice | null;
+  /** YYYY-MM-DD 標準化日期字串 */
+  updatedDateIso: string;
+  /** 用於排序的時間數值 YYYYMMDDHHMM */
+  updatedTimestampNum: number;
+  /** 原始陣列索引（穩定排序用） */
+  sourceIndex: number;
+}
+
+export interface LatestDataInfo {
+  latestDateIso: string;
+  updatedAtDisplay: string;
+  totalCount: number;
+  todayNewCount: number;
 }
 
 function getTaipeiTodayIso(): string {
@@ -96,13 +121,228 @@ export function formatProductSnapshotTime(
   return latestSyncSnapshot;
 }
 
-export function computeProductMetrics(product: Product): ProductWithMetrics {
-  const unitPrice = product.coupang_price / product.total_units;
-  const regularUnitPrice = product.regular_price / product.total_units;
-  const savingsAmount = Math.max(0, product.regular_price - product.coupang_price);
+const BRAND_DEDUP_ALIASES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/xiaomi/gi, '小米'],
+  [/philips/gi, '飛利浦'],
+  [/kleenex/gi, '舒潔'],
+  [/pampers/gi, '幫寶適'],
+  [/huggies/gi, '好奇'],
+  [/mayflower/gi, '五月花'],
+  [/merries/gi, '妙而舒'],
+  [/guxon/gi, '古尚'],
+  [/salimbeni/gi, '薩林貝尼'],
+  [/cocodor/gi, '珂珂朵爾'],
+  [/polywell/gi, '寶利威爾'],
+  [/panasonic/gi, '國際牌'],
+  [/ziploc/gi, '密保諾'],
+  [/andante/gi, '春風'],
+  [/livi/gi, '優活'],
+  [/kumano/gi, '熊野油脂'],
+  [/farcent/gi, '花仙子'],
+  [/lenor/gi, '蘭諾'],
+  [/simba/gi, '小獅王辛巴'],
+  [/naruko/gi, '牛爾'],
+  [/dr\.?\s*morita/gi, '森田藥粧'],
+  [/trygoodz/gi, '翠菓子'],
+  [/orion/gi, '好麗友'],
+  [/goo\.?n/gi, '大王'],
+  [/magic\s*amah/gi, '妙管家'],
+  [/orange\s*house/gi, '橘子工坊'],
+  [/scotch[\s-]*brite/gi, '百利'],
+  [/yankee\s*candle/gi, 'yankeecandle'],
+];
+
+const NON_CONSUMABLE_UNIT_RE =
+  /保溫杯|隨行杯|馬克杯|珍奶杯|水杯|咖啡杯|養生壺|快煮壺|美食鍋|電煮|料理鍋|融蠟燈|投影燈|行動電源|快充|充電器|充電線|刮鬍刀|電鬍刀|筋膜槍|電暖器|暖風機|暖暖毯|法蘭絨毯|擺件|擴香花禮|禮盒組$/;
+
+export function normalizeProductDedupKey(product: Pick<Product, 'brand' | 'name'>): string {
+  let raw = `${product.brand || ''} ${product.name || ''}`
+    .normalize('NFKC')
+    .toLowerCase();
+
+  for (const [re, canonical] of BRAND_DEDUP_ALIASES) {
+    raw = raw.replace(re, canonical);
+  }
+
+  raw = raw
+    .replace(/[（(]\s*(?:單台|單入|單條裝?|1入|1條|1個|1台|1組|台灣公司貨|原廠公司貨)\s*[）)]/g, '')
+    .replace(/原廠保固|原廠公司貨|台灣公司貨|官方直營/g, '')
+    .replace(/不含萬國轉接頭|附轉接頭\s*(?:[（(]\s*\d+\s*個\s*[）)])?/g, '')
+    .replace(/萬用(?=十合一行動電源)/g, '')
+    .replace(/([\u4e00-\u9fff])\s*[x×+＋]\s*([\u4e00-\u9fff])/g, '$1$2')
+    .replace(/[\s()（）【】\[\]\/\\\-_,，。、·・+＋:：!！?？'"「」『』]/g, '');
+
+  for (const [, canonical] of BRAND_DEDUP_ALIASES) {
+    const escaped = canonical.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    raw = raw.replace(new RegExp(`(${escaped})\\1+`, 'g'), '$1');
+  }
+
+  return raw;
+}
+
+export function extractDateIso(updatedAt: string | undefined): string {
+  if (!updatedAt) return '';
+  const match = updatedAt.trim().match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
+  if (!match) return '';
+  return `${match[1]}-${match[2]}-${match[3]}`;
+}
+
+export function extractTimestampNum(updatedAt: string | undefined): number {
+  if (!updatedAt) return 0;
+  const match = updatedAt
+    .trim()
+    .match(/^(\d{4})[-/](\d{2})[-/](\d{2})(?:[T\s](\d{2}):(\d{2}))?/);
+  if (!match) return 0;
+  return Number(`${match[1]}${match[2]}${match[3]}${match[4] || '00'}${match[5] || '00'}`);
+}
+
+/**
+ * 手機卡片精簡單價格式：
+ * - < 0.01：3 位小數（避免變 0.00）
+ * - < 1：2 位小數（如 0.07、0.29）
+ * - 1 ~ 19.99：1 位小數，整數去 .0（如 3.5、6）
+ * - >= 20：四捨五入整數（如 32）
+ */
+export function formatSmartUnitPrice(price: number): string {
+  if (!Number.isFinite(price) || price <= 0) return '0';
+  if (price < 0.01) return price.toFixed(3);
+  if (price < 1) return price.toFixed(2);
+  if (price < 20) {
+    const fixed = price.toFixed(1);
+    return fixed.endsWith('.0') ? fixed.slice(0, -2) : fixed;
+  }
+  return Math.round(price).toLocaleString('zh-TW');
+}
+
+/**
+ * 自動從現有欄位或品名解析數量並計算卡片單價試算行；
+ * 無法合理拆算的單件商品（如單台家電、單入禮盒）回傳 null，前端自動隱藏該行。
+ */
+export function parseCardUnitPrice(product: Product): ParsedUnitPrice | null {
+  const price = Number(product.coupang_price);
+  if (!Number.isFinite(price) || price <= 0) return null;
+
+  const unitRaw = (product.unit_name || '').trim();
+  const totalUnits = Number(product.total_units);
+
+  // 1) 優先使用結構化欄位（total_units > 1）
+  if (Number.isFinite(totalUnits) && totalUnits > 1 && unitRaw) {
+    // 排除明顯為單品誤標數量的單件小家電（例如「十合一行動電源 (3個轉接頭)」）
+    if (unitRaw === '台' && /行動電源|轉接頭|快充|吹風機|筋膜槍/.test(product.name)) {
+      return null;
+    }
+
+    const lowerUnit = unitRaw.toLowerCase();
+    if (lowerUnit === '毫升' || lowerUnit === 'ml' || lowerUnit === '克/毫升') {
+      const isPer100 = totalUnits >= 50;
+      const unitPrice = isPer100 ? (price / totalUnits) * 100 : price / totalUnits;
+      const label = isPer100 ? '100ml' : 'ml';
+      return {
+        unitLabel: label,
+        unitPrice,
+        displayText: `每${label} $${formatSmartUnitPrice(unitPrice)}`,
+        sortUnitPrice: price / totalUnits,
+      };
+    }
+
+    if (lowerUnit === '克' || lowerUnit === '公克' || lowerUnit === 'g') {
+      const isPer100 = totalUnits >= 50;
+      const unitPrice = isPer100 ? (price / totalUnits) * 100 : price / totalUnits;
+      const label = isPer100 ? '100g' : 'g';
+      return {
+        unitLabel: label,
+        unitPrice,
+        displayText: `每${label} $${formatSmartUnitPrice(unitPrice)}`,
+        sortUnitPrice: price / totalUnits,
+      };
+    }
+
+    const unitPrice = price / totalUnits;
+    return {
+      unitLabel: unitRaw,
+      unitPrice,
+      displayText: `每${unitRaw} $${formatSmartUnitPrice(unitPrice)}`,
+      sortUnitPrice: unitPrice,
+    };
+  }
+
+  // 2) 若欄位為 1 或缺失，嘗試從品名解析明確數量（排除單件家電／水杯／燈具）
+  const normalizedName = (product.name || '').normalize('NFKC');
+  if (NON_CONSUMABLE_UNIT_RE.test(normalizedName)) {
+    return null;
+  }
+
+  // 雙重規格：例如 150抽×72包、80張×8包、22顆×6盒
+  const multiMatch = normalizedName.match(
+    /(\d+)\s*(抽|張|顆|片|條|包|個|枚|支|雙)\s*[×xX*]\s*(\d+)\s*(包|捲|盒|袋|組|入|瓶)?/,
+  );
+  if (multiMatch) {
+    const a = Number(multiMatch[1]);
+    const unit = multiMatch[2];
+    const b = Number(multiMatch[3]);
+    const total = a * b;
+    if (total > 1) {
+      const unitPrice = price / total;
+      return {
+        unitLabel: unit,
+        unitPrice,
+        displayText: `每${unit} $${formatSmartUnitPrice(unitPrice)}`,
+        sortUnitPrice: unitPrice,
+      };
+    }
+  }
+
+  // 單一明確數量：例如 73顆、208片、6包、50條（排除「附2顆燈泡」之類贈品）
+  const singleMatch = normalizedName.match(
+    /(?<![附贈送])\b(\d+)\s*(抽|顆|片|包|條|張|枚|雙|罐|盒|袋)(?!裝?\s*\+)/,
+  );
+  if (singleMatch) {
+    const count = Number(singleMatch[1]);
+    const unit = singleMatch[2];
+    if (count >= 2) {
+      const unitPrice = price / count;
+      return {
+        unitLabel: unit,
+        unitPrice,
+        displayText: `每${unit} $${formatSmartUnitPrice(unitPrice)}`,
+        sortUnitPrice: unitPrice,
+      };
+    }
+  }
+
+  return null;
+}
+
+export function resolveRegularPrice(product: Product): number | null {
+  if (
+    Number.isFinite(product.regular_price) &&
+    product.regular_price > product.coupang_price
+  ) {
+    return product.regular_price;
+  }
+  if (
+    product.previous_price &&
+    Number.isFinite(product.previous_price) &&
+    product.previous_price > product.coupang_price
+  ) {
+    return product.previous_price;
+  }
+  return null;
+}
+
+export function computeProductMetrics(product: Product, sourceIndex = 0): ProductWithMetrics {
+  const safeTotalUnits = product.total_units > 0 ? product.total_units : 1;
+  const resolvedRegularPrice = resolveRegularPrice(product);
+  const effectiveRegular = resolvedRegularPrice ?? product.coupang_price;
+  const unitPrice = product.coupang_price / safeTotalUnits;
+  const regularUnitPrice = effectiveRegular / safeTotalUnits;
+  const savingsAmount =
+    resolvedRegularPrice !== null
+      ? Math.max(0, resolvedRegularPrice - product.coupang_price)
+      : 0;
   const savingsPercent =
-    product.regular_price > 0
-      ? ((product.regular_price - product.coupang_price) / product.regular_price) * 100
+    resolvedRegularPrice !== null && resolvedRegularPrice > 0
+      ? ((resolvedRegularPrice - product.coupang_price) / resolvedRegularPrice) * 100
       : 0;
   const isGodTier = unitPrice <= product.god_tier_unit_price;
   const godTierDiff = unitPrice - product.god_tier_unit_price;
@@ -119,17 +359,172 @@ export function computeProductMetrics(product: Product): ProductWithMetrics {
     ...product,
     unitPrice,
     regularUnitPrice,
+    resolvedRegularPrice,
     savingsAmount,
     savingsPercent,
     isGodTier,
     godTierDiff,
     hasActivePromo,
     priceDropAmount,
+    parsedUnit: parseCardUnitPrice(product),
+    updatedDateIso: extractDateIso(product.updated_at),
+    updatedTimestampNum: extractTimestampNum(product.updated_at),
+    sourceIndex,
   };
 }
 
+/**
+ * 依商品名稱／規格正規化（與同分潤網址）自動去重：
+ * 保留最新更新日期；同日則保留酷澎最低價，再優先有圖與較新寫入之項目。
+ */
+export function deduplicateProducts(products: ProductWithMetrics[]): ProductWithMetrics[] {
+  const bestByKey = new Map<string, ProductWithMetrics>();
+  const urlToKey = new Map<string, string>();
+
+  const isBetterCandidate = (
+    incoming: ProductWithMetrics,
+    existing: ProductWithMetrics,
+  ): boolean => {
+    if (incoming.updatedTimestampNum !== existing.updatedTimestampNum) {
+      return incoming.updatedTimestampNum > existing.updatedTimestampNum;
+    }
+    if (incoming.coupang_price !== existing.coupang_price) {
+      return incoming.coupang_price < existing.coupang_price;
+    }
+    const incomingHasImg = incoming.image_url?.trim() ? 1 : 0;
+    const existingHasImg = existing.image_url?.trim() ? 1 : 0;
+    if (incomingHasImg !== existingHasImg) {
+      return incomingHasImg > existingHasImg;
+    }
+    if (incoming.savingsPercent !== existing.savingsPercent) {
+      return incoming.savingsPercent > existing.savingsPercent;
+    }
+    return incoming.sourceIndex > existing.sourceIndex;
+  };
+
+  for (const item of products) {
+    const normKey = normalizeProductDedupKey(item) || item.slug;
+    const url = (item.coupang_affiliate_url || '').trim();
+    const mappedKey = url && urlToKey.has(url) ? urlToKey.get(url)! : normKey;
+    const existing = bestByKey.get(mappedKey);
+
+    if (!existing) {
+      bestByKey.set(mappedKey, item);
+      if (url) urlToKey.set(url, mappedKey);
+    } else if (isBetterCandidate(item, existing)) {
+      bestByKey.set(mappedKey, item);
+      if (url) urlToKey.set(url, mappedKey);
+    }
+  }
+
+  return Array.from(bestByKey.values()).sort((a, b) => a.sourceIndex - b.sourceIndex);
+}
+
+/**
+ * 取得原始全部商品（供詳細頁靜態路徑生成，避免舊連結 404）。
+ */
+export function getRawProductsWithMetrics(): ProductWithMetrics[] {
+  return (rawProducts as Product[]).map((p, idx) => computeProductMetrics(p, idx));
+}
+
+/**
+ * 取得自動去重後的全部商品與試算指標（首頁、總數、推薦清單均以此為準）。
+ */
 export function getAllProductsWithMetrics(): ProductWithMetrics[] {
-  return (rawProducts as Product[]).map(computeProductMetrics);
+  return deduplicateProducts(getRawProductsWithMetrics());
+}
+
+/**
+ * 自動取得最新資料更新日期時間（YYYY-MM-DD HH:MM）與去重後總款數。
+ */
+export function getLatestDataInfo(products: ProductWithMetrics[]): LatestDataInfo {
+  let latestDateIso = '';
+  let latestFullTime = '';
+
+  for (const item of products) {
+    const dateIso = item.updatedDateIso;
+    if (dateIso && dateIso > latestDateIso) {
+      latestDateIso = dateIso;
+    }
+    const fullMatch = (item.updated_at || '')
+      .trim()
+      .match(/^(\d{4})[-/](\d{2})[-/](\d{2})[T\s](\d{2}):(\d{2})/);
+    if (fullMatch) {
+      const candidate = `${fullMatch[1]}-${fullMatch[2]}-${fullMatch[3]} ${fullMatch[4]}:${fullMatch[5]}`;
+      if (candidate > latestFullTime) {
+        latestFullTime = candidate;
+      }
+    }
+  }
+
+  let updatedAtDisplay = latestFullTime;
+  if (!updatedAtDisplay && latestDateIso) {
+    try {
+      const jsonPath = path.resolve(process.cwd(), 'src/data/products.json');
+      const stat = fs.statSync(jsonPath);
+      const taipei = new Date(stat.mtime.getTime() + 8 * 60 * 60 * 1000);
+      const yyyy = taipei.getUTCFullYear();
+      const mm = String(taipei.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(taipei.getUTCDate()).padStart(2, '0');
+      const hh = String(taipei.getUTCHours()).padStart(2, '0');
+      const min = String(taipei.getUTCMinutes()).padStart(2, '0');
+      const mtimeDate = `${yyyy}-${mm}-${dd}`;
+      if (mtimeDate === latestDateIso) {
+        updatedAtDisplay = `${mtimeDate} ${hh}:${min}`;
+      }
+    } catch {
+      // Fallback to scheduled daily sync time if file stat is unavailable
+    }
+    if (!updatedAtDisplay) {
+      updatedAtDisplay = `${latestDateIso} 12:00`;
+    }
+  }
+
+  if (!updatedAtDisplay) {
+    const taipei = new Date(Date.now() + 8 * 60 * 60 * 1000);
+    updatedAtDisplay = `${taipei.getUTCFullYear()}-${String(taipei.getUTCMonth() + 1).padStart(2, '0')}-${String(taipei.getUTCDate()).padStart(2, '0')} ${String(taipei.getUTCHours()).padStart(2, '0')}:${String(taipei.getUTCMinutes()).padStart(2, '0')}`;
+    latestDateIso = updatedAtDisplay.slice(0, 10);
+  }
+
+  const todayNewCount = products.filter((item) => item.updatedDateIso === latestDateIso).length;
+
+  return {
+    latestDateIso,
+    updatedAtDisplay,
+    totalCount: products.length,
+    todayNewCount,
+  };
+}
+
+/**
+ * 挑出首屏置頂「今日必買 Top 5／最新上架」：
+ * 優先取最新上架日期（今日新增）中現省金額最高的前 5 款；不足 5 款則由全站現省金額最高者補齊。
+ */
+export function getTopHighlightProducts(
+  products: ProductWithMetrics[],
+  latestDateIso: string,
+  limit = 5,
+): ProductWithMetrics[] {
+  const bySavingsDesc = (a: ProductWithMetrics, b: ProductWithMetrics) =>
+    b.savingsAmount - a.savingsAmount ||
+    b.savingsPercent - a.savingsPercent ||
+    b.updatedTimestampNum - a.updatedTimestampNum ||
+    b.sourceIndex - a.sourceIndex;
+
+  const latestItems = products
+    .filter((item) => item.updatedDateIso === latestDateIso)
+    .sort(bySavingsDesc);
+
+  if (latestItems.length >= limit) {
+    return latestItems.slice(0, limit);
+  }
+
+  const pickedSlugs = new Set(latestItems.map((item) => item.slug));
+  const fallbackItems = products
+    .filter((item) => !pickedSlugs.has(item.slug))
+    .sort(bySavingsDesc);
+
+  return [...latestItems, ...fallbackItems].slice(0, limit);
 }
 
 /**

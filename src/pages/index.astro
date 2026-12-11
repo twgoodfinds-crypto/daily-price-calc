@@ -1,935 +1,529 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AdSlot from '../components/AdSlot.astro';
-import ProductThumb from '../components/ProductThumb.astro';
+import DealCard from '../components/DealCard.astro';
 import {
-  CATEGORIES,
-  formatCurrency,
-  formatUnitPrice,
   getAllProductsWithMetrics,
-  getCategoryDisplayMode,
+  getLatestDataInfo,
+  getTopHighlightProducts,
+  type Category,
 } from '../lib/pricing';
+import { SITE_CONFIG } from '../lib/siteConfig';
 
-const products = getAllProductsWithMetrics();
-const promoCount = products.filter((item) => item.hasActivePromo).length;
-const XMAS_GIFT_RE = /聖誕|交換禮物|禮物|禮盒|倒數日曆|棒棒糖|行動電源|快充|保溫杯|隨行杯|擴香|香氛|蠟燭|護手霜|唇膜|筋膜槍|按摩|暖風機|加濕器|融蠟燈|巧克力|曲奇|堅果|咖啡|茶葉/i;
-const XMAS_EXCLUDE_RE = /尿布|紙尿褲|拉拉褲|晚安褲|嬰兒|寶寶|新生兒|奶瓶|吸乳器|圍兜|兒童|濕紙巾|柔濕巾|衛生紙|洗衣精|洗衣膠囊|垃圾袋|保鮮膜/;
-const FEMALE_GIFT_RE = /護手霜|香氛|蠟燭|擴香|面膜|美妝|唇膜|融蠟燈|玫瑰麝香|寶可夢|KUROMI|Hello Kitty/i;
-const MALE_GIFT_RE = /保溫杯|隨行杯|行動電源|快充|濾掛咖啡|咖啡|茶禮|茶葉|筋膜槍|按摩|暖風機|刮鬍|3C/i;
-function isChristmasGift(item: (typeof products)[number]): boolean {
-  if (item.category === '母嬰用品') return false;
-  const text = [item.name, item.brand, item.best_for ?? '', ...(item.features ?? [])].join(' ');
-  if (XMAS_EXCLUDE_RE.test(text)) return false;
-  return XMAS_GIFT_RE.test(text);
-}
-function resolveGiftAudience(item: (typeof products)[number]): string {
-  const t = [item.name, item.brand, item.best_for ?? ''].join(' ');
-  const f = FEMALE_GIFT_RE.test(t);
-  const m = MALE_GIFT_RE.test(t);
-  if (f && !m) return '適合女生';
-  if (m && !f) return '適合男生';
-  return '男女通用';
-}
-const xmasGiftCount = products.filter((item) => isChristmasGift(item)).length;
+const rawDeduped = getAllProductsWithMetrics();
+const latestInfo = getLatestDataInfo(rawDeduped);
 
-function inferProductSubcat(item: (typeof products)[number]): string {
-  const text = `${item.name} ${item.best_for ?? ''}`;
-  if (/保鮮膜|保鮮袋|夾鏈袋|密封袋|耐熱袋|防臭袋|垃圾袋|清潔袋|烘焙紙|料理紙|鋁箔/.test(text)) {
-    return '保鮮膜/保鮮袋';
-  }
-  if (/濕紙巾|濕巾|柔濕巾/.test(text)) return '濕紙巾';
-  if (/尿布|紙尿褲|拉拉褲|晚安褲|滿意寶寶.*褲|幫寶適.*褲|妙而舒.*褲|好奇.*褲|黏貼型|褲型/.test(text)) {
-    return '尿布';
-  }
-  if (/衛生紙|廚房紙巾|抽取式|捲筒|面紙|擦手紙|袖珍包/.test(text)) return '衛生紙';
-  if (/洗衣球|洗衣膠囊|洗衣精|洗衣粉|洗衣皂|柔軟精|芳香豆|香香豆|漂白|衣領/.test(text)) {
-    return '洗衣球/洗衣精';
-  }
-  if (
-    /洗碗精|洗潔精|清潔劑|菜瓜布|百潔布|海綿|抹布|擦拭布|去污|除黴|馬桶|浴廁|地板清潔|廚房清潔|小蘇打|過碳酸鈉|除濕|防蟲|消臭|除臭|蔬果清潔|奶瓶清潔/.test(
-      text,
-    )
-  ) {
-    return '清潔劑';
-  }
-
-  if (item.category === '零食團購' || item.category === '零食嘴饞') {
-    if (/洋芋片|薯片|薯條|脆片|玉米片/.test(text)) {
-      return '洋芋片/脆片';
-    }
-    if (/泡芙|餅乾|夾心|米果|仙貝|威化|蛋捲|分享包|巧克力|軟糖|堅果|海苔/.test(text)) {
-      return '餅乾/點心';
-    }
-    if (/泡麵|拉麵|拌麵|冬粉|烏龍麵|年糕|湯麵|杯麵|粥|即食/.test(text)) {
-      return '泡麵/速食';
-    }
-    if (/咖啡|拿鐵|茶飲|豆漿|保久乳|氣泡水|礦泉水|果汁|可樂|汽水|沖泡|燕麥奶/.test(text)) {
-      return '零食/飲品';
-    }
-    return '零食/飲品';
-  }
-
-  if (item.category === '韓系美妝護髮' || item.category === '韓系美妝個清') {
-    if (/洗髮|護髮|潤髮|髮油|髮膜|髮醋|頭皮|養髮/.test(text)) return '洗髮/護髮';
-    if (/洗面|潔顏|卸妝|沐浴|洗手|身體乳|護手霜|牙膏|牙刷|漱口水|牙線|衛生棉|護墊/.test(text)) {
-      return '洗沐/潔顏';
-    }
-    return '臉部保養';
-  }
-
-  if (item.category === '保健與小家電') {
-    if (
-      /養生壺|快煮壺|美食鍋|快煮鍋|電煮鍋|料理鍋|電火鍋|電鍋|電子鍋|吹風機|離子夾|電棒|氣炸|電磁爐|吸塵器|除蟎|電動牙刷|沖牙機|刮鬍刀|循環扇|風扇|清淨機|除濕機|掛燙|熨斗|果汁機|調理機|烤盤|家電/.test(
-        text,
-      )
-    ) {
-      return '小家電';
-    }
-    if (
-      /葉黃素|益生菌|維他命|維生素|魚油|鈣|鎂|鋅|鐵|B群|膠原蛋白|酵素|紅蔘|高麗蔘|滴雞精|雞精|乳清|蛋白|蔓越莓|薑黃|瑪卡|膠囊|錠/.test(
-        text,
-      )
-    ) {
-      return '保健補給';
-    }
-    return '保健/家電';
-  }
-
-  if (/牙膏|牙刷|漱口水|牙線|衛生棉|護墊|沐浴|洗髮|護髮|潤髮|洗手|乳液|屁屁膏|慕斯|精華|面膜|保養/.test(text)) {
-    return '洗沐/保養';
-  }
-  if (/奶粉|米餅|米菓|果泥|副食品|餅乾|堅果|海苔|零食/.test(text)) {
-    return '米餅/副食品';
-  }
-  if (/奶瓶|奶嘴|吸乳|溢乳墊|儲乳袋/.test(text)) {
-    return '哺育用品';
-  }
-  if (item.category === '生活日用') return '居家日用';
-  if (item.category === '母嬰用品') return '母嬰日用';
-  return '常備選品';
-}
-
-const categoryCounts = new Map<string, number>();
-for (const cat of CATEGORIES) {
-  categoryCounts.set(cat, products.filter((item) => item.category === cat).length);
-}
-
-const CORE_CATEGORIES = ['生活日用', '母嬰用品', '零食團購', '韓系美妝護髮', '保健與小家電'] as const;
-const visibleCategories = CATEGORIES.filter(
-  (cat) => CORE_CATEGORIES.includes(cat as (typeof CORE_CATEGORIES)[number]) || (categoryCounts.get(cat) ?? 0) > 0,
+// 預設排序：最新上架（依更新日期新到舊，同日依現省金額高到低）
+const products = [...rawDeduped].sort(
+  (a, b) =>
+    b.updatedTimestampNum - a.updatedTimestampNum ||
+    b.savingsAmount - a.savingsAmount ||
+    b.sourceIndex - a.sourceIndex,
 );
 
-const pageTitle = '酷澎精選比價筆記｜日用・母嬰・零食・韓妝・保健單價試算';
+const topDeals = getTopHighlightProducts(products, latestInfo.latestDateIso, 5);
+
+interface NavCategoryItem {
+  id: string;
+  label: string;
+  count: number;
+}
+
+const categoryMap: ReadonlyArray<{ id: Category; shortLabel: string }> = [
+  { id: '生活日用', shortLabel: '日用' },
+  { id: '母嬰用品', shortLabel: '母嬰' },
+  { id: '零食團購', shortLabel: '零食' },
+  { id: '韓系美妝護髮', shortLabel: '韓妝' },
+  { id: '保健與小家電', shortLabel: '保健' },
+];
+
+const navCategories: NavCategoryItem[] = [
+  { id: '全部', label: '全部', count: products.length },
+  { id: '今日新增', label: '今日新增', count: latestInfo.todayNewCount },
+  ...categoryMap.map(({ id, shortLabel }) => ({
+    id,
+    label: shortLabel,
+    count: products.filter((item) => item.category === id).length,
+  })),
+];
+
+const pageTitle = '酷澎精選比價表｜日用・母嬰・零食・韓妝・保健單價試算';
 const pageDescription =
-  '別只看賣場特價總額！幫你把酷澎熱銷生活日用、母嬰用品、零食團購、韓系美妝護髮與保健小家電拆成每抽、每顆、每包與每毫升單價，對照台灣省錢好價基準線再下單。';
+  '每天 12:00 更新酷澎比價清單！自動幫你算好每抽、每片、每顆、每包單價與現省金額，手機一滑快速找到最低價直接買。';
 ---
 
-<BaseLayout title={pageTitle} description={pageDescription} canonicalPath="/">
-  <section class="editorial-hero" aria-label="站台核心標語">
-    <h1 class="hero-title">每一抽、每一顆，都算到真正低價。</h1>
-    <p class="hero-subtitle">每日自動追蹤酷澎箱購實價，只留低於市場均價的常備選品。</p>
+<BaseLayout title={pageTitle} description={pageDescription} canonicalPath="/" isHome={true}>
+  {/* 頁首主標題＋精簡 3 行信任區塊 */}
+  <section class="trust-hero" aria-label="站台更新與信任資訊">
+    <div class="trust-hero-top">
+      <h1 class="trust-hero-title">酷澎單價比價表</h1>
+    </div>
+    <div class="trust-lines">
+      <p class="trust-line trust-line--primary">
+        {SITE_CONFIG.dailyUpdateSchedule}｜已幫你算好每抽、每片、每顆多少錢
+      </p>
+      <p class="trust-line trust-line--meta tabular-nums">
+        更新於 {latestInfo.updatedAtDisplay}｜共 <strong>{latestInfo.totalCount}</strong> 款
+      </p>
+      <p class="trust-line trust-line--note">
+        省 % 係對比蝦皮／momo 同規格參考價，價格與庫存以賣場頁面為準。本站含分潤連結，透過連結購買價格不變，站長會取得佣金。
+      </p>
+    </div>
   </section>
 
-  <section class="toolbar-v2" aria-label="商品篩選與排序">
-    <div class="filter-pills filter-pills-scroll" role="group" aria-label="依商品分類篩選">
-      <button
-        type="button"
-        class="filter-btn is-active"
-        data-filter-category="全部"
-        aria-pressed="true"
-      >
-        <span>全部</span>
-        <span class="filter-count tabular-nums">{products.length}</span>
-      </button>
-      {xmasGiftCount > 0 && (
-        <button type="button" class="filter-btn" data-filter-category="🎄 聖誕交換禮物" aria-pressed="false">
-          <span>🎄 聖誕交換禮物</span>
-          <span class="filter-count tabular-nums">{xmasGiftCount}</span>
-        </button>
-      )}
-      {visibleCategories.map((category) => (
-        <button
-          type="button"
-          class="filter-btn"
-          data-filter-category={category}
-          aria-pressed="false"
-        >
-          <span>{category}</span>
-          <span class="filter-count tabular-nums">{categoryCounts.get(category) ?? 0}</span>
-        </button>
-      ))}
-    </div>
-
-    <div
-      id="mobile-subfilter-bar"
-      class="mobile-subfilter-bar"
-      role="group"
-      aria-label="次級細項與品牌篩選"
-      hidden
-    ></div>
-
-    <div class="controls-bar-v2">
-      <div class="segmented-control" role="group" aria-label="排序方式">
-        <button type="button" class="segmented-btn is-active" data-sort-mode="god-first" aria-pressed="true">
-          神價推薦
-        </button>
-        <button type="button" class="segmented-btn" data-sort-mode="unit-asc" aria-pressed="false">
-          單位單價最低
-        </button>
-        <button type="button" class="segmented-btn" data-sort-mode="discount-desc" aria-pressed="false">
-          省最多 %
-        </button>
-      </div>
-
-      <div class="toolbar-aux-actions">
-        {promoCount > 0 && (
-          <label class="promo-toggle">
-            <input type="checkbox" id="promo-only" />
-            <span>限時調價 ({promoCount})</span>
-          </label>
+  {/* 首屏置頂區塊：🔥 今日必買 Top 5／最新上架 */}
+  {topDeals.length > 0 && (
+    <section
+      id="top-deals-section"
+      class="top-deals-section"
+      aria-label="今日必買 Top 5 與最新上架"
+    >
+      <div class="top-deals-head">
+        <div class="top-deals-title-wrap">
+          <h2 class="top-deals-title">🔥 今日必買 Top 5／最新上架</h2>
+          <span class="top-deals-swipe-hint" aria-hidden="true">左右滑看更多 →</span>
+        </div>
+        {latestInfo.todayNewCount > 0 && (
+          <button
+            type="button"
+            id="jump-today-new-btn"
+            class="top-deals-more-btn tabular-nums"
+          >
+            看全部今日新增 ({latestInfo.todayNewCount}) →
+          </button>
         )}
-        <button
-          type="button"
-          id="toolbar-reset-btn"
-          class="reset-inline-btn"
-          hidden
-          aria-label="重設所有分類、勾選與關鍵字篩選"
-        >
-          重設篩選
-        </button>
+      </div>
+
+      <div class="top-deals-rail" role="list">
+        {topDeals.map((item, idx) => (
+          <div class="top-deals-slide" role="listitem">
+            <DealCard
+              product={item}
+              isTodayNew={item.updatedDateIso === latestInfo.latestDateIso}
+              placement="home_top5"
+              eager={idx < 3}
+              extraClass="deal-card--top"
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {/* 手機固定導覽列（下滑時固定在螢幕上方，精簡不佔高度） */}
+  <section id="sticky-toolbar" class="sticky-toolbar" aria-label="搜尋、分類與排序工具列">
+    <div class="sticky-toolbar-inner">
+      <div class="sticky-row-controls">
+        <div class="search-box">
+          <svg
+            class="search-box-icon"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            id="catalog-search"
+            class="search-box-input"
+            placeholder="搜品名或品牌（如 衛生紙、ARIEL、HBAF）"
+            aria-label="即時搜尋品名與品牌"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="search-clear-btn"
+            class="search-clear-btn"
+            aria-label="清除搜尋文字"
+            hidden
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="sort-select-wrap">
+          <label for="catalog-sort" class="sr-only">排序方式</label>
+          <select id="catalog-sort" class="sort-select" aria-label="排序方式">
+            <option value="newest" selected>最新上架</option>
+            <option value="savings-amount-desc">現省金額最多</option>
+            <option value="savings-percent-desc">省 % 最多</option>
+            <option value="unit-asc">單價最低</option>
+            <option value="price-asc">價格低到高</option>
+          </select>
+        </div>
+      </div>
+
+      <div
+        class="category-pills-rail"
+        role="group"
+        aria-label="依商品分類篩選"
+      >
+        {navCategories.map((cat) => (
+          <button
+            type="button"
+            class={`cat-pill ${cat.id === '全部' ? 'is-active' : ''}`}
+            data-filter-category={cat.id}
+            data-short-label={cat.label}
+            aria-pressed={cat.id === '全部' ? 'true' : 'false'}
+          >
+            <span>{cat.label}</span>
+            <span class="cat-pill-count tabular-nums">{cat.count}</span>
+          </button>
+        ))}
       </div>
     </div>
   </section>
 
-  <div class="results-meta" aria-live="polite">
-    <span id="visible-count-text" class="tabular-nums">
-      顯示 <strong id="visible-count-num">{products.length}</strong> / {products.length} 項商品
+  {/* 清單數量與狀態提示 */}
+  <div class="catalog-meta-bar" aria-live="polite">
+    <span class="catalog-meta-count tabular-nums">
+      顯示 <strong id="visible-count-num">{products.length}</strong> / {products.length} 款
     </span>
-    <span id="sort-unit-hint" class="results-meta-note">單價均以酷澎頁顯金額除以總單位數計算</span>
+    <div class="catalog-meta-right">
+      <span id="sort-hint-text" class="catalog-meta-hint">
+        點任一卡片直接前往酷澎賣場
+      </span>
+      <button type="button" id="toolbar-reset-btn" class="reset-chip-btn" hidden>
+        重設篩選
+      </button>
+    </div>
   </div>
 
-  <div id="catalog-layout" class="catalog-layout">
-    <aside id="category-sidebar" class="category-sidebar" aria-label="分類細項與品牌篩選" hidden>
-      <div class="sidebar-header">
-        <h2 id="sidebar-cat-title" class="sidebar-cat-title">分類細項</h2>
-        <button type="button" id="sidebar-clear-btn" class="sidebar-clear-btn" hidden>
-          清除細項
-        </button>
-      </div>
+  {/* 完整比價商品卡片清單 */}
+  <section id="product-grid" class="deal-grid" aria-label="酷澎精選比價清單">
+    {products.map((item, idx) => {
+      const isNew = item.updatedDateIso === latestInfo.latestDateIso;
+      const searchText = `${item.brand} ${item.name} ${item.category} ${item.best_for ?? ''}`.toLowerCase();
+      return (
+        <DealCard
+          product={item}
+          isTodayNew={isNew}
+          placement="home_card"
+          eager={idx < 4}
+          extraClass="js-catalog-card"
+          dataAttrs={{
+            'data-index': idx,
+            'data-category': item.category,
+            'data-today-new': isNew ? 'true' : 'false',
+            'data-updated-num': item.updatedTimestampNum,
+            'data-savings-amount': Math.round(item.savingsAmount),
+            'data-savings-percent': item.savingsPercent.toFixed(2),
+            'data-coupang-price': item.coupang_price,
+            'data-sort-unit-price': item.parsedUnit ? item.parsedUnit.sortUnitPrice.toFixed(6) : '',
+            'data-unit-label': item.parsedUnit ? item.parsedUnit.unitLabel : '',
+            'data-search': searchText,
+          }}
+        />
+      );
+    })}
+  </section>
 
-      <div id="sidebar-subcat-group" class="sidebar-group">
-        <div class="sidebar-group-label">相關細項</div>
-        <div id="sidebar-subcat-list" class="sidebar-btn-list" role="group" aria-label="相關細項"></div>
-      </div>
-
-      <div id="sidebar-budget-group" class="sidebar-group" hidden>
-        <div class="sidebar-group-label">預算區間</div>
-        <div id="sidebar-budget-list" class="sidebar-btn-list" role="group" aria-label="聖誕禮物預算區間"></div>
-      </div>
-
-      <div id="sidebar-brand-group" class="sidebar-group">
-        <div class="sidebar-group-label">品牌篩選</div>
-        <div id="sidebar-brand-list" class="sidebar-btn-list" role="group" aria-label="精選品牌"></div>
-      </div>
-    </aside>
-
-    <div class="catalog-main">
-      <section id="product-grid" class="product-grid" aria-label="酷澎精選商品單價清單">
-        {products.map((item, idx) => {
-          const displayMode = getCategoryDisplayMode(item);
-          const subcat = inferProductSubcat(item);
-          const isXmas = isChristmasGift(item);
-          const giftAudience = resolveGiftAudience(item);
-          const brandClean = item.brand.trim();
-          const roundedSavePct = Math.round(item.savingsPercent);
-          const itemHref = `/item/${item.slug}/`;
-          const coupangTotalText = formatCurrency(item.coupang_price);
-          const regularTotalText = formatCurrency(item.regular_price);
-          const hasRegularStrike = item.regular_price > item.coupang_price;
-          const unitPillLabel =
-            item.total_units > 1
-              ? `每${item.unit_name} $${formatUnitPrice(item.unitPrice)}`
-              : roundedSavePct > 0
-                ? `較通路均價省 ${roundedSavePct}%`
-                : `單${item.unit_name} $${coupangTotalText}`;
-
-          return (
-            <article
-              class={`product-card ${item.isGodTier ? 'is-god-tier' : ''} ${item.hasActivePromo ? 'is-promo-active' : ''}`}
-              data-index={idx}
-              data-category={item.category}
-              data-subcat={subcat}
-              data-xmas={isXmas ? 'true' : 'false'}
-              data-gift-audience={giftAudience}
-              data-brand={brandClean}
-              data-display-mode={displayMode}
-              data-god-tier={item.isGodTier ? 'true' : 'false'}
-              data-promo={item.hasActivePromo ? 'true' : 'false'}
-              data-unit-price={item.unitPrice}
-              data-coupang-price={item.coupang_price}
-              data-unit-name={item.unit_name}
-              data-god-margin={((item.god_tier_unit_price - item.unitPrice) / item.god_tier_unit_price).toFixed(6)}
-              data-discount={item.savingsPercent}
-              data-search={`${item.brand} ${item.name} ${item.category} ${subcat} ${item.best_for}`.toLowerCase()}
-            >
-              {/* 第一層（商品圖＋神價角標） */}
-              <div class="aesop-thumb-wrap">
-                <a
-                  href={itemHref}
-                  class="aesop-thumb-link"
-                  aria-label={`查看 ${item.brand} ${item.name} 詳細規格與比價試算`}
-                >
-                  <ProductThumb product={item} variant="card" eager={idx < 8} />
-                </a>
-                {roundedSavePct > 0 && (
-                  <span class="aesop-save-badge tabular-nums">省 {roundedSavePct}%</span>
-                )}
-              </div>
-
-              {/* 第二層（品牌與兩行品名） */}
-              <a
-                href={itemHref}
-                class="aesop-card-identity"
-                aria-label={`查看 ${item.brand} ${item.name} 內頁比價試算`}
-              >
-                <span class="aesop-brand">{item.brand}</span>
-                <h2 class="aesop-title">{item.name}</h2>
-              </a>
-
-              {/* 第三層（雙價格黃金轉換區 — 整組結帳價與實算單價並重） */}
-              <a href={itemHref} class="aesop-price-ledger" tabindex="-1" aria-hidden="true">
-                <div class="aesop-price-main tabular-nums">
-                  <span class="aesop-price-num">NT$ {coupangTotalText}</span>
-                  {hasRegularStrike && (
-                    <span class="aesop-price-strike">${regularTotalText}</span>
-                  )}
-                </div>
-
-                <div class="aesop-unit-pill-row">
-                  <span class="aesop-unit-pill tabular-nums">{unitPillLabel}</span>
-                </div>
-              </a>
-
-              {/* 第四層（動態總價行動按鈕 CTA） */}
-              <div class="aesop-card-footer">
-                <a
-                  href={item.coupang_affiliate_url}
-                  target="_blank"
-                  rel="nofollow sponsored noopener noreferrer"
-                  class="aesop-cta-btn tabular-nums"
-                  aria-label={`酷澎 $${coupangTotalText} 搶購 ${item.brand} ${item.name}（另開新視窗）`}
-                  data-track-affiliate
-                  data-placement="home_card"
-                  data-item-slug={item.slug}
-                  data-item-name={`${item.brand} ${item.name}`}
-                  data-item-category={item.category}
-                  data-item-price={item.coupang_price}
-                  data-item-unit-price={formatUnitPrice(item.unitPrice)}
-                  data-item-god-tier={item.isGodTier ? 'true' : 'false'}
-                >
-                  酷澎 ${coupangTotalText} 搶購 →
-                </a>
-              </div>
-            </article>
-          );
-        })}
-      </section>
-
-      <div id="empty-state" class="empty-state" hidden>
-        <p>找不到符合條件的品項，試試清除細項篩選、關掉「只看神價」或清空關鍵字。</p>
-        <button type="button" id="reset-filters-btn" class="btn btn-primary">
-          重設所有篩選條件
-        </button>
-      </div>
-    </div>
+  <div id="empty-state" class="empty-state" hidden>
+    <p>找不到符合條件的商品，試試換個關鍵字或點下方重設篩選。</p>
+    <button type="button" id="reset-filters-btn" class="reset-primary-btn">
+      顯示全部 {products.length} 款商品
+    </button>
   </div>
 
   <AdSlot slotKey="home-feed" />
 </BaseLayout>
 
 <script>
-  const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-category]'));
-  const sortButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-sort-mode]'));
-  const godTierCheckbox = document.getElementById('nav-god-tier-only');
-  const promoCheckbox = document.getElementById('promo-only');
-  const keywordInput = document.getElementById('nav-keyword-search');
-  const catalogLayout = document.getElementById('catalog-layout');
-  const categorySidebar = document.getElementById('category-sidebar');
-  const sidebarCatTitle = document.getElementById('sidebar-cat-title');
-  const sidebarClearBtn = document.getElementById('sidebar-clear-btn');
-  const sidebarSubcatGroup = document.getElementById('sidebar-subcat-group');
-  const sidebarSubcatList = document.getElementById('sidebar-subcat-list');
-  const sidebarBrandGroup = document.getElementById('sidebar-brand-group');
-  const sidebarBrandList = document.getElementById('sidebar-brand-list');
-  const sidebarBudgetGroup = document.getElementById('sidebar-budget-group');
-  const sidebarBudgetList = document.getElementById('sidebar-budget-list');
-  const mobileSubfilterBar = document.getElementById('mobile-subfilter-bar');
+  const categoryButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-filter-category]'),
+  );
+  const searchInput = document.getElementById('catalog-search');
+  const searchClearBtn = document.getElementById('search-clear-btn');
+  const sortSelect = document.getElementById('catalog-sort');
   const grid = document.getElementById('product-grid');
-  const cards = Array.from(document.querySelectorAll<HTMLElement>('.product-card'));
-  const visibleCountText = document.getElementById('visible-count-text');
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('.js-catalog-card'));
   const visibleCountNum = document.getElementById('visible-count-num');
-  const sortUnitHint = document.getElementById('sort-unit-hint');
+  const sortHintText = document.getElementById('sort-hint-text');
   const emptyState = document.getElementById('empty-state');
   const resetBtn = document.getElementById('reset-filters-btn');
   const toolbarResetBtn = document.getElementById('toolbar-reset-btn');
+  const topDealsSection = document.getElementById('top-deals-section');
+  const jumpTodayNewBtn = document.getElementById('jump-today-new-btn');
+  const stickyToolbar = document.getElementById('sticky-toolbar');
+
+  const SHORT_TO_CATEGORY: Record<string, string> = {
+    全部: '全部',
+    今日新增: '今日新增',
+    日用: '生活日用',
+    生活日用: '生活日用',
+    母嬰: '母嬰用品',
+    母嬰用品: '母嬰用品',
+    零食: '零食團購',
+    零食團購: '零食團購',
+    韓妝: '韓系美妝護髮',
+    韓系美妝護髮: '韓系美妝護髮',
+    保健: '保健與小家電',
+    保健與小家電: '保健與小家電',
+  };
 
   let activeCategory = '全部';
-  let activeSubcat = '';
-  let activeBrand = '';
-  let activeSortMode = 'god-first';
-  let activeBudget = '';
-  const BUDGET_TIERS = [
-    { id: 'under-300', label: '$300 以下' },
-    { id: '300-500', label: '$300–500' },
-    { id: '500-1000', label: '$500–1000' },
-    { id: 'over-1000', label: '$1000 以上' },
-  ];
-
-  function matchesBudgetTier(price: number, tierId: string): boolean {
-    if (!tierId) return true;
-    if (tierId === 'under-300') return price < 300;
-    if (tierId === '300-500') return price >= 300 && price <= 500;
-    if (tierId === '500-1000') return price > 500 && price <= 1000;
-    if (tierId === 'over-1000') return price > 1000;
-    return true;
-  }
-
-  function handleBudgetSelect(tierId: string) {
-    activeBudget = activeBudget === tierId ? '' : tierId;
-    syncSubfilterSelectionUI();
-    applyFiltersAndSort();
-    emitFilterEvent('budget_select');
-  }
+  let activeSort = 'newest';
 
   const params = new URLSearchParams(window.location.search);
-  const queryCategory = params.get('category');
+  const qCat = params.get('category');
+  if (qCat && SHORT_TO_CATEGORY[qCat]) {
+    activeCategory = SHORT_TO_CATEGORY[qCat];
+  }
+  const qKeyword = params.get('q');
+  if (qKeyword && searchInput instanceof HTMLInputElement) {
+    searchInput.value = qKeyword;
+  }
+  const qSort = params.get('sort');
   if (
-    queryCategory &&
-    filterButtons.some((btn) => btn.getAttribute('data-filter-category') === queryCategory)
+    qSort &&
+    sortSelect instanceof HTMLSelectElement &&
+    Array.from(sortSelect.options).some((opt) => opt.value === qSort)
   ) {
-    activeCategory = queryCategory;
-  }
-  const queryKeyword = params.get('q');
-  if (queryKeyword && keywordInput instanceof HTMLInputElement) {
-    keywordInput.value = queryKeyword;
-  }
-  const queryGod = params.get('god');
-  if (queryGod === '1' && godTierCheckbox instanceof HTMLInputElement) {
-    godTierCheckbox.checked = true;
+    activeSort = qSort;
+    sortSelect.value = qSort;
   }
 
   function syncCategoryButtons() {
-    filterButtons.forEach((btn) => {
-      const cat = btn.getAttribute('data-filter-category');
+    categoryButtons.forEach((btn) => {
+      const cat = btn.dataset.filterCategory || '全部';
       const isMatch = cat === activeCategory;
       btn.classList.toggle('is-active', isMatch);
       btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
     });
   }
 
-  function syncSortButtons() {
-    sortButtons.forEach((btn) => {
-      const mode = btn.getAttribute('data-sort-mode');
-      const isMatch = mode === activeSortMode;
-      btn.classList.toggle('is-active', isMatch);
-      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-    });
-  }
-
-  function hasIntersectionInCategory(cat: string, subcat: string, brand: string): boolean {
-    return cards.some(
-      (c) =>
-        (cat === '🎄 聖誕交換禮物' ? c.dataset.xmas === 'true' : c.dataset.category === cat) &&
-        (!subcat || (cat === '🎄 聖誕交換禮物' ? (c.dataset.giftAudience || '男女通用').trim() : (c.dataset.subcat || '').trim()) === subcat) &&
-        (!brand || c.dataset.brand === brand),
-    );
-  }
-
-  function handleSubcatSelect(subcat: string) {
-    if (activeSubcat === subcat) {
-      activeSubcat = '';
-    } else {
-      activeSubcat = subcat;
-      if (activeBrand && !hasIntersectionInCategory(activeCategory, activeSubcat, activeBrand)) {
-        activeBrand = '';
-      }
-    }
-    syncSubfilterSelectionUI();
-    applyFiltersAndSort();
-    emitFilterEvent('subcat_select');
-  }
-
-  function handleBrandSelect(brand: string) {
-    if (activeBrand === brand) {
-      activeBrand = '';
-    } else {
-      activeBrand = brand;
-      if (activeSubcat && !hasIntersectionInCategory(activeCategory, activeSubcat, activeBrand)) {
-        activeSubcat = '';
-      }
-    }
-    syncSubfilterSelectionUI();
-    applyFiltersAndSort();
-    emitFilterEvent('brand_select');
-  }
-
-  function clearSubfilters() {
-    if (!activeSubcat && !activeBrand && !activeBudget) return;
-    activeSubcat = '';
-    activeBrand = '';
-    activeBudget = '';
-    syncSubfilterSelectionUI();
-    applyFiltersAndSort();
-    emitFilterEvent('subfilter_clear');
-  }
-
-  function syncSubfilterSelectionUI() {
-    const hasSub = Boolean(activeSubcat || activeBrand || activeBudget);
-    if (sidebarClearBtn) {
-      sidebarClearBtn.hidden = !hasSub;
-    }
-
-    document.querySelectorAll<HTMLButtonElement>('[data-subcat-value]').forEach((btn) => {
-      const val = btn.dataset.subcatValue || '';
-      const isMatch = val === activeSubcat;
-      btn.classList.toggle('is-active', isMatch);
-      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-    });
-
-    document.querySelectorAll<HTMLButtonElement>('[data-brand-value]').forEach((btn) => {
-      const val = btn.dataset.brandValue || '';
-      const isMatch = val === activeBrand;
-      btn.classList.toggle('is-active', isMatch);
-      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-    });
-
-    document.querySelectorAll<HTMLButtonElement>('[data-budget-value]').forEach((btn) => {
-      const val = btn.dataset.budgetValue || '';
-      const isMatch = val === activeBudget;
-      btn.classList.toggle('is-active', isMatch);
-      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-    });
-
-    document.querySelectorAll<HTMLButtonElement>('[data-subfilter-all]').forEach((btn) => {
-      btn.classList.toggle('is-active', !hasSub);
-      btn.setAttribute('aria-pressed', !hasSub ? 'true' : 'false');
-    });
-
-    document.querySelectorAll<HTMLButtonElement>('[data-mobile-clear-sub]').forEach((btn) => {
-      btn.hidden = !hasSub;
-    });
-  }
-
-  function createSidebarButton(label: string, count: number, attrName: 'subcatValue' | 'brandValue' | 'budgetValue', onClick: () => void) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sidebar-filter-btn';
-    btn.dataset[attrName] = label;
-    btn.setAttribute('aria-pressed', 'false');
-
-    const nameSpan = document.createElement('span');
-    nameSpan.className = 'sidebar-filter-name';
-    nameSpan.textContent = label;
-
-    const countSpan = document.createElement('span');
-    countSpan.className = 'sidebar-filter-count tabular-nums';
-    countSpan.textContent = `(${count})`;
-
-    btn.append(nameSpan, countSpan);
-    btn.addEventListener('click', onClick);
-    return btn;
-  }
-
-  function createMobilePill(label: string, count: number, attrName: 'subcatValue' | 'brandValue' | 'budgetValue', onClick: () => void) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'subfilter-pill';
-    btn.dataset[attrName] = label;
-    btn.setAttribute('aria-pressed', 'false');
-
-    const nameSpan = document.createElement('span');
-    nameSpan.textContent = label;
-
-    const countSpan = document.createElement('span');
-    countSpan.className = 'subfilter-pill-count tabular-nums';
-    countSpan.textContent = `(${count})`;
-
-    btn.append(nameSpan, countSpan);
-    btn.addEventListener('click', onClick);
-    return btn;
-  }
-
-  function renderCategorySubfilters() {
-    if (sidebarBudgetGroup) sidebarBudgetGroup.hidden = true;
-    sidebarBudgetList?.replaceChildren();
-
-    if (activeCategory === '全部') {
-      if (categorySidebar) categorySidebar.hidden = true;
-      if (mobileSubfilterBar) {
-        mobileSubfilterBar.hidden = true;
-        mobileSubfilterBar.replaceChildren();
-      }
-      catalogLayout?.classList.remove('has-sidebar');
-      return;
-    }
-
-    const categoryCards = cards.filter((card) => activeCategory === '🎄 聖誕交換禮物' ? card.dataset.xmas === 'true' : card.dataset.category === activeCategory);
-    if (categoryCards.length === 0) {
-      if (categorySidebar) categorySidebar.hidden = true;
-      if (mobileSubfilterBar) {
-        mobileSubfilterBar.hidden = true;
-        mobileSubfilterBar.replaceChildren();
-      }
-      catalogLayout?.classList.remove('has-sidebar');
-      return;
-    }
-
-    const subcatCounts = new Map<string, number>();
-    const brandCounts = new Map<string, number>();
-
-    categoryCards.forEach((card) => {
-      const sub = activeCategory === '🎄 聖誕交換禮物' ? (card.dataset.giftAudience || '男女通用').trim() : (card.dataset.subcat || '').trim();
-      const brand = (card.dataset.brand || '').trim();
-      if (sub) subcatCounts.set(sub, (subcatCounts.get(sub) ?? 0) + 1);
-      if (brand) brandCounts.set(brand, (brandCounts.get(brand) ?? 0) + 1);
-    });
-
-    const sortedSubcats = Array.from(subcatCounts.entries())
-      .filter(([, count]) => count >= 1)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant'));
-
-    const sortedBrands = Array.from(brandCounts.entries())
-      .filter(([, count]) => count >= 1)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant'));
-
-    if (sidebarCatTitle) {
-      sidebarCatTitle.textContent = `${activeCategory}細項`;
-    }
-
-    if (sidebarSubcatList && sidebarSubcatGroup) {
-      sidebarSubcatList.replaceChildren();
-      sortedSubcats.forEach(([sub, count]) => {
-        sidebarSubcatList.appendChild(
-          createSidebarButton(sub, count, 'subcatValue', () => handleSubcatSelect(sub)),
-        );
-      });
-      sidebarSubcatGroup.hidden = sortedSubcats.length === 0;
-    }
-
-    if (sidebarBrandList && sidebarBrandGroup) {
-      sidebarBrandList.replaceChildren();
-      sortedBrands.forEach(([brand, count]) => {
-        sidebarBrandList.appendChild(
-          createSidebarButton(brand, count, 'brandValue', () => handleBrandSelect(brand)),
-        );
-      });
-      sidebarBrandGroup.hidden = sortedBrands.length === 0;
-    }
-
-    const xmasBudgetCounts: { id: string; label: string; count: number }[] = [];
-    if (activeCategory === '🎄 聖誕交換禮物') {
-      BUDGET_TIERS.forEach((tier) => {
-        const cnt = categoryCards.filter((card) =>
-          matchesBudgetTier(Number(card.dataset.coupangPrice || 0), tier.id),
-        ).length;
-        if (cnt > 0) xmasBudgetCounts.push({ id: tier.id, label: tier.label, count: cnt });
-      });
-
-      if (sidebarBudgetList && sidebarBudgetGroup) {
-        sidebarBudgetList.replaceChildren();
-        xmasBudgetCounts.forEach((b) => {
-          const btn = createSidebarButton(b.label, b.count, 'budgetValue', () => handleBudgetSelect(b.id));
-          btn.dataset.budgetValue = b.id;
-          sidebarBudgetList.appendChild(btn);
-        });
-        sidebarBudgetGroup.hidden = xmasBudgetCounts.length === 0;
-      }
-    }
-
-    if (mobileSubfilterBar) {
-      mobileSubfilterBar.replaceChildren();
-
-      const allPill = document.createElement('button');
-      allPill.type = 'button';
-      allPill.className = 'subfilter-pill is-active';
-      allPill.dataset.subfilterAll = 'true';
-      allPill.setAttribute('aria-pressed', 'true');
-      allPill.textContent = '全部細項';
-      allPill.addEventListener('click', clearSubfilters);
-      mobileSubfilterBar.appendChild(allPill);
-
-      const clearPill = document.createElement('button');
-      clearPill.type = 'button';
-      clearPill.className = 'subfilter-pill subfilter-pill--clear';
-      clearPill.dataset.mobileClearSub = 'true';
-      clearPill.hidden = true;
-      clearPill.textContent = '清除細項 ✕';
-      clearPill.addEventListener('click', clearSubfilters);
-      mobileSubfilterBar.appendChild(clearPill);
-
-      sortedSubcats.forEach(([sub, count]) => {
-        mobileSubfilterBar.appendChild(
-          createMobilePill(sub, count, 'subcatValue', () => handleSubcatSelect(sub)),
-        );
-      });
-
-      if (sortedSubcats.length > 0 && sortedBrands.length > 0) {
-        const divider = document.createElement('span');
-        divider.className = 'subfilter-divider';
-        divider.setAttribute('aria-hidden', 'true');
-        mobileSubfilterBar.appendChild(divider);
-      }
-
-      sortedBrands.forEach(([brand, count]) => {
-        mobileSubfilterBar.appendChild(
-          createMobilePill(brand, count, 'brandValue', () => handleBrandSelect(brand)),
-        );
-      });
-
-      if (activeCategory === '🎄 聖誕交換禮物' && xmasBudgetCounts.length > 0) {
-        const bDivider = document.createElement('span');
-        bDivider.className = 'subfilter-divider';
-        bDivider.setAttribute('aria-hidden', 'true');
-        mobileSubfilterBar.appendChild(bDivider);
-
-        xmasBudgetCounts.forEach((b) => {
-          const pill = createMobilePill(b.label, b.count, 'budgetValue', () => handleBudgetSelect(b.id));
-          pill.dataset.budgetValue = b.id;
-          mobileSubfilterBar.appendChild(pill);
-        });
-      }
-
-      mobileSubfilterBar.hidden = sortedSubcats.length === 0 && sortedBrands.length === 0 && xmasBudgetCounts.length === 0;
-    }
-
-    const hasAnyFacets = sortedSubcats.length > 0 || sortedBrands.length > 0;
-    if (categorySidebar) {
-      categorySidebar.hidden = !hasAnyFacets;
-    }
-    catalogLayout?.classList.toggle('has-sidebar', hasAnyFacets);
-    syncSubfilterSelectionUI();
-  }
-
-  function applyFiltersAndSort() {
-    const onlyGodTier = godTierCheckbox instanceof HTMLInputElement && godTierCheckbox.checked;
-    const onlyPromo = promoCheckbox instanceof HTMLInputElement && promoCheckbox.checked;
-    const keyword =
-      keywordInput instanceof HTMLInputElement ? keywordInput.value.trim().toLowerCase() : '';
-    const sortMode = activeSortMode;
-
-    const sortedCards = [...cards].sort((a, b) => {
-      if (sortMode === 'unit-asc') {
-        return Number(a.dataset.unitPrice) - Number(b.dataset.unitPrice);
-      }
-      if (sortMode === 'total-asc') {
-        return Number(a.dataset.coupangPrice) - Number(b.dataset.coupangPrice);
-      }
-      if (sortMode === 'discount-desc') {
-        return Number(b.dataset.discount) - Number(a.dataset.discount);
-      }
-      if (sortMode === 'god-first') {
-        const aGod = a.dataset.godTier === 'true' ? 0 : 1;
-        const bGod = b.dataset.godTier === 'true' ? 0 : 1;
-        if (aGod !== bGod) return aGod - bGod;
-        return Number(b.dataset.godMargin) - Number(a.dataset.godMargin);
-      }
-      return Number(a.dataset.index) - Number(b.dataset.index);
-    });
-
-    let visibleCount = 0;
-    const visibleUnits = new Set<string>();
-
-    sortedCards.forEach((card) => {
-      const cardCat = card.dataset.category || '';
-      const cardSubcat = card.dataset.subcat || '';
-      const cardBrand = card.dataset.brand || '';
-      const isGod = card.dataset.godTier === 'true';
-      const isPromo = card.dataset.promo === 'true';
-      const searchCorpus = card.dataset.search || '';
-
-      const matchesCategory = activeCategory === '全部' ? true : (activeCategory === '🎄 聖誕交換禮物' ? card.dataset.xmas === 'true' : cardCat === activeCategory);      const matchesSubcat = !activeSubcat || (activeCategory === '🎄 聖誕交換禮物' ? (card.dataset.giftAudience || '男女通用').trim() : cardSubcat) === activeSubcat;      const matchesBrand = !activeBrand || cardBrand === activeBrand;
-      const matchesGod = !onlyGodTier || isGod;
-      const matchesPromo = !onlyPromo || isPromo;
-      const cardPrice = Number(card.dataset.coupangPrice || 0);
-      const matchesBudget = activeCategory !== '🎄 聖誕交換禮物' || matchesBudgetTier(cardPrice, activeBudget);
-      const matchesKeyword = !keyword || searchCorpus.includes(keyword);
-
-      const isVisible =
-        matchesCategory &&
-        matchesSubcat &&
-        matchesBrand &&
-        matchesGod &&
-        matchesPromo &&
-        matchesBudget &&
-        matchesKeyword;
-      card.hidden = !isVisible;
-      card.classList.toggle('is-filtered-out', !isVisible);
-      if (isVisible) {
-        visibleCount += 1;
-        if (card.dataset.unitName) visibleUnits.add(card.dataset.unitName);
-      }
-      if (grid) grid.appendChild(card);
-    });
-
-    if (sortUnitHint) {
-      if (sortMode === 'unit-asc' && visibleUnits.size > 1) {
-        const previewUnits = Array.from(visibleUnits).slice(0, 4).join('／');
-        sortUnitHint.textContent = `提醒：目前混有「${previewUnits}」等 ${visibleUnits.size} 種單位，建議先點單一分類再比單價最準`;
-        sortUnitHint.classList.add('is-warn');
-      } else if (activeCategory === '韓系美妝護髮') {
-        sortUnitHint.textContent = '本分類以「較市價省 %」與核心亮點呈現，點進「詳細試算」可直接算與代購價差';
-        sortUnitHint.classList.remove('is-warn');
-      } else if (sortMode === 'total-asc') {
-        sortUnitHint.textContent = '依酷澎實付結帳總價由低到高排序（適合找百元湊免運）';
-        sortUnitHint.classList.remove('is-warn');
-      } else if (sortMode === 'god-first') {
-        sortUnitHint.textContent = '依低於各自神價門檻的折數幅度排序（閉眼囤貨款靠前）';
-        sortUnitHint.classList.remove('is-warn');
-      } else {
-        sortUnitHint.textContent = '每品項皆標註狀態圖示（✓ 達神價 / ▲ 合理 / ! 偏貴），點進內頁可自訂比價';
-        sortUnitHint.classList.remove('is-warn');
-      }
-    }
-
-    const hasActiveFilter =
-      activeCategory !== '全部' ||
-      Boolean(activeSubcat) ||
-      Boolean(activeBrand) ||
-      Boolean(activeBudget) ||
-      onlyGodTier ||
-      onlyPromo ||
-      keyword.length > 0 ||
-      sortMode !== 'god-first';
-    if (toolbarResetBtn) {
-      toolbarResetBtn.hidden = !hasActiveFilter;
-    }
-
-    if (visibleCountNum) {
-      visibleCountNum.textContent = String(visibleCount);
-    } else if (visibleCountText) {
-      visibleCountText.textContent = `顯示 ${visibleCount} / ${cards.length} 項商品`;
-    }
-    if (emptyState) {
-      emptyState.hidden = visibleCount > 0;
-    }
-
-    document.querySelectorAll<HTMLAnchorElement>('.header-nav a').forEach((link) => {
-      const linkUrl = new URL(link.href, window.location.origin);
-      const navCat = linkUrl.searchParams.get('category') || '全部';
-      link.classList.toggle('is-active', navCat === activeCategory);
-    });
-  }
-
-  function emitFilterEvent(trigger: string) {
-    const track = (window as unknown as {
-      __dailyCalcTrack?: (name: string, params?: Record<string, unknown>) => void;
-    }).__dailyCalcTrack;
-    if (!track) return;
-    const onlyGod = godTierCheckbox instanceof HTMLInputElement && godTierCheckbox.checked;
-    const hasKeyword =
-      keywordInput instanceof HTMLInputElement && keywordInput.value.trim().length > 0;
-    const sortMode = activeSortMode;
-    track('filter_products', {
-      trigger,
-      filter_category: activeCategory,
-      filter_subcat: activeSubcat || 'all',
-      filter_brand: activeBrand || 'all',
-      god_tier_only: onlyGod,
-      sort_mode: sortMode,
-      has_keyword: hasKeyword,
-    });
-  }
-
-  let keywordTrackTimer: number | undefined;
-
-  function syncCategoryUrl() {
+  function syncUrl() {
     const nextUrl = new URL(window.location.href);
     if (activeCategory === '全部') {
       nextUrl.searchParams.delete('category');
     } else {
       nextUrl.searchParams.set('category', activeCategory);
     }
+    const kw = searchInput instanceof HTMLInputElement ? searchInput.value.trim() : '';
+    if (kw) {
+      nextUrl.searchParams.set('q', kw);
+    } else {
+      nextUrl.searchParams.delete('q');
+    }
+    if (activeSort === 'newest') {
+      nextUrl.searchParams.delete('sort');
+    } else {
+      nextUrl.searchParams.set('sort', activeSort);
+    }
     window.history.replaceState({}, '', nextUrl.toString());
   }
 
-  filterButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextCat = btn.getAttribute('data-filter-category') || '全部';
-      if (nextCat !== activeCategory) {
-        activeCategory = nextCat;
-        activeSubcat = '';
-        activeBrand = '';
-        activeBudget = '';
+  function emitFilterEvent(trigger: string) {
+    const track = (
+      window as unknown as {
+        __dailyCalcTrack?: (name: string, payload?: Record<string, unknown>) => void;
       }
+    ).__dailyCalcTrack;
+    if (!track) return;
+    track('filter_products', {
+      trigger,
+      filter_category: activeCategory,
+      sort_mode: activeSort,
+      has_keyword:
+        searchInput instanceof HTMLInputElement && searchInput.value.trim().length > 0,
+    });
+  }
+
+  function applyFiltersAndSort() {
+    const rawKeyword =
+      searchInput instanceof HTMLInputElement ? searchInput.value.trim() : '';
+    const keywordTokens = rawKeyword
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (searchClearBtn) {
+      searchClearBtn.hidden = rawKeyword.length === 0;
+    }
+
+    const sortedCards = [...cards].sort((a, b) => {
+      if (activeSort === 'savings-amount-desc') {
+        return (
+          Number(b.dataset.savingsAmount || 0) - Number(a.dataset.savingsAmount || 0) ||
+          Number(b.dataset.savingsPercent || 0) - Number(a.dataset.savingsPercent || 0)
+        );
+      }
+      if (activeSort === 'savings-percent-desc') {
+        return (
+          Number(b.dataset.savingsPercent || 0) - Number(a.dataset.savingsPercent || 0) ||
+          Number(b.dataset.savingsAmount || 0) - Number(a.dataset.savingsAmount || 0)
+        );
+      }
+      if (activeSort === 'unit-asc') {
+        const aRaw = a.dataset.sortUnitPrice || '';
+        const bRaw = b.dataset.sortUnitPrice || '';
+        const aVal = aRaw ? Number(aRaw) : Number.POSITIVE_INFINITY;
+        const bVal = bRaw ? Number(bRaw) : Number.POSITIVE_INFINITY;
+        if (aVal !== bVal) return aVal - bVal;
+        return Number(a.dataset.coupangPrice || 0) - Number(b.dataset.coupangPrice || 0);
+      }
+      if (activeSort === 'price-asc') {
+        return (
+          Number(a.dataset.coupangPrice || 0) - Number(b.dataset.coupangPrice || 0) ||
+          Number(b.dataset.savingsPercent || 0) - Number(a.dataset.savingsPercent || 0)
+        );
+      }
+      // newest（預設）
+      return Number(a.dataset.index || 0) - Number(b.dataset.index || 0);
+    });
+
+    let visibleCount = 0;
+    const visibleUnits = new Set<string>();
+    const frag = document.createDocumentFragment();
+
+    sortedCards.forEach((card) => {
+      const cardCat = card.dataset.category || '';
+      const isTodayNew = card.dataset.todayNew === 'true';
+      const searchCorpus = card.dataset.search || '';
+
+      const matchesCategory =
+        activeCategory === '全部'
+          ? true
+          : activeCategory === '今日新增'
+            ? isTodayNew
+            : cardCat === activeCategory;
+
+      const matchesKeyword =
+        keywordTokens.length === 0 ||
+        keywordTokens.every((token) => searchCorpus.includes(token));
+
+      const isVisible = matchesCategory && matchesKeyword;
+      card.hidden = !isVisible;
+      card.classList.toggle('is-filtered-out', !isVisible);
+
+      if (isVisible) {
+        visibleCount += 1;
+        if (card.dataset.unitLabel) {
+          visibleUnits.add(card.dataset.unitLabel);
+        }
+      }
+      frag.appendChild(card);
+    });
+
+    if (grid) {
+      grid.appendChild(frag);
+    }
+
+    if (visibleCountNum) {
+      visibleCountNum.textContent = String(visibleCount);
+    }
+
+    const isDefaultView =
+      activeCategory === '全部' && rawKeyword.length === 0 && activeSort === 'newest';
+
+    // 有搜尋或切換特定分類時收起 Top 5，讓篩選結果立刻出現在眼前
+    if (topDealsSection) {
+      topDealsSection.hidden = rawKeyword.length > 0 || activeCategory !== '全部';
+    }
+
+    if (toolbarResetBtn) {
+      toolbarResetBtn.hidden = isDefaultView;
+    }
+
+    if (emptyState) {
+      emptyState.hidden = visibleCount > 0;
+    }
+
+    if (sortHintText) {
+      if (activeSort === 'unit-asc' && visibleUnits.size > 1) {
+        const preview = Array.from(visibleUnits).slice(0, 3).join('／');
+        sortHintText.textContent = `目前混有 ${preview} 等單位，先點分類再比單價最準`;
+        sortHintText.classList.add('is-warn');
+      } else if (activeSort === 'savings-amount-desc') {
+        sortHintText.textContent = '依現省金額由高到低排序';
+        sortHintText.classList.remove('is-warn');
+      } else if (activeSort === 'savings-percent-desc') {
+        sortHintText.textContent = '依較他網省 % 由高到低排序';
+        sortHintText.classList.remove('is-warn');
+      } else if (activeSort === 'price-asc') {
+        sortHintText.textContent = '依酷澎售價由低到高排序';
+        sortHintText.classList.remove('is-warn');
+      } else {
+        sortHintText.textContent = '點任一卡片直接前往酷澎賣場';
+        sortHintText.classList.remove('is-warn');
+      }
+    }
+  }
+
+  function scrollToToolbarIfNeeded() {
+    if (!stickyToolbar) return;
+    const rect = stickyToolbar.getBoundingClientRect();
+    if (rect.top < 0) {
+      stickyToolbar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  categoryButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextCat = btn.dataset.filterCategory || '全部';
+      activeCategory = nextCat;
       syncCategoryButtons();
-      syncCategoryUrl();
-      renderCategorySubfilters();
+      syncUrl();
       applyFiltersAndSort();
+      scrollToToolbarIfNeeded();
+      btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       emitFilterEvent('category_tab');
     });
   });
 
-  document.querySelectorAll<HTMLAnchorElement>('.header-nav a').forEach((link) => {
-    link.addEventListener('click', (event) => {
-      const linkUrl = new URL(link.href, window.location.origin);
-      if (linkUrl.pathname !== '/' && linkUrl.pathname !== window.location.pathname) return;
-      if (window.location.pathname === '/' || window.location.pathname === '/index.html') {
-        event.preventDefault();
-        const nextCat = linkUrl.searchParams.get('category') || '全部';
-        if (nextCat !== activeCategory) {
-          activeCategory = nextCat;
-          activeSubcat = '';
-          activeBrand = '';
-          activeBudget = '';
-        }
-        syncCategoryButtons();
-        syncCategoryUrl();
-        renderCategorySubfilters();
-        applyFiltersAndSort();
-        emitFilterEvent('category_tab');
-      }
-    });
+  jumpTodayNewBtn?.addEventListener('click', () => {
+    activeCategory = '今日新增';
+    syncCategoryButtons();
+    syncUrl();
+    applyFiltersAndSort();
+    stickyToolbar?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    emitFilterEvent('jump_today_new');
   });
 
-  sidebarClearBtn?.addEventListener('click', clearSubfilters);
-
-  godTierCheckbox?.addEventListener('change', () => {
+  let searchTrackTimer: number | undefined;
+  searchInput?.addEventListener('input', () => {
+    syncUrl();
     applyFiltersAndSort();
-    emitFilterEvent('god_tier_toggle');
-  });
-  promoCheckbox?.addEventListener('change', () => {
-    applyFiltersAndSort();
-    emitFilterEvent('promo_toggle');
-  });
-  keywordInput?.addEventListener('input', () => {
-    applyFiltersAndSort();
-    window.clearTimeout(keywordTrackTimer);
-    if (keywordInput instanceof HTMLInputElement && keywordInput.value.trim()) {
-      keywordTrackTimer = window.setTimeout(() => emitFilterEvent('keyword_search'), 800);
+    window.clearTimeout(searchTrackTimer);
+    if (searchInput instanceof HTMLInputElement && searchInput.value.trim()) {
+      searchTrackTimer = window.setTimeout(() => emitFilterEvent('keyword_search'), 700);
     }
   });
-  sortButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeSortMode = btn.getAttribute('data-sort-mode') || 'god-first';
-      syncSortButtons();
-      applyFiltersAndSort();
-      emitFilterEvent('sort_select');
-    });
+
+  searchClearBtn?.addEventListener('click', () => {
+    if (searchInput instanceof HTMLInputElement) {
+      searchInput.value = '';
+      searchInput.focus();
+    }
+    syncUrl();
+    applyFiltersAndSort();
+    emitFilterEvent('search_clear');
+  });
+
+  sortSelect?.addEventListener('change', () => {
+    if (sortSelect instanceof HTMLSelectElement) {
+      activeSort = sortSelect.value || 'newest';
+    }
+    syncUrl();
+    applyFiltersAndSort();
+    emitFilterEvent('sort_select');
   });
 
   function resetAllFilters() {
     activeCategory = '全部';
-    activeSubcat = '';
-    activeBrand = '';
-    activeBudget = '';
-    activeSortMode = 'god-first';
-    if (godTierCheckbox instanceof HTMLInputElement) godTierCheckbox.checked = false;
-    if (promoCheckbox instanceof HTMLInputElement) promoCheckbox.checked = false;
-    if (keywordInput instanceof HTMLInputElement) keywordInput.value = '';
+    activeSort = 'newest';
+    if (searchInput instanceof HTMLInputElement) searchInput.value = '';
+    if (sortSelect instanceof HTMLSelectElement) sortSelect.value = 'newest';
     syncCategoryButtons();
-    syncSortButtons();
-    syncCategoryUrl();
-    renderCategorySubfilters();
+    syncUrl();
     applyFiltersAndSort();
     emitFilterEvent('reset_all');
   }
@@ -938,7 +532,5 @@ const pageDescription =
   toolbarResetBtn?.addEventListener('click', resetAllFilters);
 
   syncCategoryButtons();
-  syncSortButtons();
-  renderCategorySubfilters();
   applyFiltersAndSort();
 </script>
