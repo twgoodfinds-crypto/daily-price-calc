@@ -7,8 +7,14 @@ interface Props {
   eager?: boolean;
 }
 
-const { product, variant = 'card', eager = false } = Astro.props;
+const { product, variant = 'card' } = Astro.props;
 const imageUrl = (product.image_url || '').trim();
+const brandClean = (product.brand || '').trim();
+const fallbackBrand =
+  brandClean && brandClean !== '未標示' && brandClean !== '無名' && brandClean !== '綜合品牌'
+    ? brandClean
+    : product.category;
+const fallbackName = (product.name || '').trim();
 const packText =
   product.pack_count > 1
     ? `${product.pack_count}組×${product.units_per_pack}${product.unit_name}`
@@ -21,20 +27,24 @@ const packText =
       src={imageUrl}
       alt={`${product.brand} ${product.name}`}
       class="thumb-img"
-      loading={eager ? 'eager' : 'lazy'}
+      loading="lazy"
       decoding="async"
       referrerpolicy="no-referrer"
-      onerror="this.closest('.thumb-stage')?.classList.add('is-img-fallback'); this.remove();"
+      onerror="var s=this.closest('.thumb-stage');if(s){s.classList.add('is-img-fallback');}this.remove();"
     />
   )}
-  <div class="thumb-fallback" aria-hidden="true">
+  <div class="thumb-fallback" aria-hidden={imageUrl ? 'true' : undefined}>
     {variant === 'mini' ? (
       <span class="thumb-mini-mark">{product.category.slice(0, 1)}</span>
     ) : (
       <>
         <span class="thumb-fallback-cat">{product.category}</span>
-        <strong class="thumb-fallback-brand">{product.brand}</strong>
-        <span class="thumb-fallback-spec tabular-nums">{packText}</span>
+        <strong class="thumb-fallback-brand">{fallbackBrand}</strong>
+        {fallbackName ? (
+          <span class="thumb-fallback-name">{fallbackName}</span>
+        ) : (
+          <span class="thumb-fallback-spec tabular-nums">{packText}</span>
+        )}
       </>
     )}
   </div>

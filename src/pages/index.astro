@@ -98,6 +98,8 @@ for (const { id: catId } of categoryMap) {
     .sort((a, b) => b.count - a.count);
 }
 
+const HOT_KEYWORDS = ['衛生紙', '洗衣球', '尿布', '濕紙巾', '咖啡', '面膜'] as const;
+
 const pageTitle = '酷澎精選比價表｜日用・母嬰・零食・韓妝・保健單價試算';
 const pageDescription =
   '每天 12:00 更新酷澎比價清單！自動幫你算好每抽、每片、每顆、每包單價與現省金額，手機一滑快速找到最低價直接買。';
@@ -212,6 +214,21 @@ const pageDescription =
         </div>
       </div>
 
+      {/* 熱門關鍵字快捷鍵（單行橫向滑動） */}
+      <div class="hot-keywords-rail" role="group" aria-label="熱門搜尋關鍵字快捷鍵">
+        <span class="hot-keywords-label" aria-hidden="true">熱搜</span>
+        {HOT_KEYWORDS.map((kw) => (
+          <button
+            type="button"
+            class="hot-kw-pill"
+            data-hot-keyword={kw}
+            aria-pressed="false"
+          >
+            {kw}
+          </button>
+        ))}
+      </div>
+
       <div class="category-pills-rail" role="group" aria-label="依商品分類篩選">
         {navCategories.map((cat) => (
           <button
@@ -311,10 +328,42 @@ const pageDescription =
   </div>
 
   <AdSlot slotKey="home-feed" />
+
+  {/* 待買清單底部浮動條（選取至少 1 樣商品時顯示） */}
+  <aside
+    id="wishlist-floating-bar"
+    class="wishlist-floating-bar"
+    aria-label="待買清單依序開啟工具列"
+    hidden
+  >
+    <div class="wishlist-bar-inner">
+      <div class="wishlist-bar-row">
+        <div class="wishlist-bar-meta">
+          <span id="wishlist-summary-text" class="wishlist-summary-text tabular-nums">
+            已選 0 樣，共省 $0
+          </span>
+          <button type="button" id="wishlist-clear-btn" class="wishlist-clear-btn">
+            清空
+          </button>
+        </div>
+        <button
+          type="button"
+          id="wishlist-open-btn"
+          class="wishlist-open-btn tabular-nums"
+        >
+          依序打開（1/1）→
+        </button>
+      </div>
+      <p id="wishlist-inapp-hint" class="wishlist-inapp-hint" hidden>
+        建議用 Safari / Chrome 開啟，購物車才不會跑掉
+      </p>
+    </div>
+  </aside>
 </BaseLayout>
 
 <script define:vars={{ subgroupsByCategory }}>
   const categoryButtons = Array.from(document.querySelectorAll('[data-filter-category]'));
+  const hotKeywordButtons = Array.from(document.querySelectorAll('[data-hot-keyword]'));
   const searchInput = document.getElementById('catalog-search');
   const searchClearBtn = document.getElementById('search-clear-btn');
   const sortSelect = document.getElementById('catalog-sort');
@@ -476,6 +525,13 @@ const pageDescription =
     if (searchClearBtn) {
       searchClearBtn.hidden = rawKeyword.length === 0;
     }
+
+    hotKeywordButtons.forEach((btn) => {
+      const kw = btn.dataset.hotKeyword || '';
+      const isMatch = rawKeyword === kw;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
 
     const showTop5 = rawKeyword.length === 0 && activeCategory === '全部';
     if (topDealsSection) {
@@ -677,7 +733,233 @@ const pageDescription =
   resetBtn?.addEventListener('click', resetAllFilters);
   toolbarResetBtn?.addEventListener('click', resetAllFilters);
 
+  hotKeywordButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const kw = btn.dataset.hotKeyword || '';
+      if (!kw || !(searchInput instanceof HTMLInputElement)) return;
+      searchInput.value = kw;
+      if (activeCategory !== '全部' || activeSubgroup !== '全部') {
+        activeCategory = '全部';
+        activeSubgroup = '全部';
+        syncCategoryButtons();
+        renderSubfilters();
+      }
+      syncUrl();
+      applyFiltersAndSort();
+      scrollToToolbarIfNeeded();
+      btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    });
+  });
+
   syncCategoryButtons();
   renderSubfilters();
   applyFiltersAndSort();
+
+  /* ========================================================================
+     待買清單 ＋ 依序打開（localStorage 持久化）
+     ======================================================================== */
+  const WISHLIST_STORAGE_KEY = 'daily_calc_wishlist_v1';
+  const COUPANG_CART_URL = 'https://cart.tw.coupang.com/';
+
+  const wishlistButtons = Array.from(document.querySelectorAll('[data-wishlist-toggle]'));
+  const wishlistBar = document.getElementById('wishlist-floating-bar');
+  const wishlistSummaryText = document.getElementById('wishlist-summary-text');
+  const wishlistClearBtn = document.getElementById('wishlist-clear-btn');
+  const wishlistOpenBtn = document.getElementById('wishlist-open-btn');
+  const wishlistInAppHint = document.getElementById('wishlist-inapp-hint');
+
+  const catalogItemLookup = new Map();
+  wishlistButtons.forEach((btn) => {
+    const slug = btn.dataset.wishlistSlug || '';
+    if (!slug || catalogItemLookup.has(slug)) return;
+    catalogItemLookup.set(slug, {
+      slug,
+      name: btn.dataset.wishlistName || '',
+      url: btn.dataset.wishlistUrl || '',
+      savings: Math.max(0, Number(btn.dataset.wishlistSavings || 0) || 0),
+      category: btn.dataset.wishlistCategory || '',
+      price: Number(btn.dataset.wishlistPrice || 0) || 0,
+    });
+  });
+
+  function loadWishlistState() {
+    try {
+      const raw = window.localStorage.getItem(WISHLIST_STORAGE_KEY);
+      if (!raw) return { items: [], openedCount: 0 };
+      const parsed = JSON.parse(raw);
+      const rawItems = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.items)
+          ? parsed.items
+          : [];
+      const seen = new Set();
+      const items = [];
+      rawItems.forEach((entry) => {
+        const slug = typeof entry === 'string' ? entry : entry?.slug;
+        if (!slug || seen.has(slug)) return;
+        const fresh = catalogItemLookup.get(slug);
+        if (fresh) {
+          seen.add(slug);
+          items.push({ ...fresh });
+        } else if (entry && typeof entry === 'object' && entry.url) {
+          seen.add(slug);
+          items.push({
+            slug,
+            name: String(entry.name || ''),
+            url: String(entry.url || ''),
+            savings: Math.max(0, Number(entry.savings || 0) || 0),
+            category: String(entry.category || ''),
+            price: Number(entry.price || 0) || 0,
+          });
+        }
+      });
+      const rawOpened =
+        parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? Number(parsed.openedCount || 0)
+          : 0;
+      const openedCount = Math.min(Math.max(0, Math.floor(rawOpened || 0)), items.length);
+      return { items, openedCount };
+    } catch {
+      return { items: [], openedCount: 0 };
+    }
+  }
+
+  let wishlistState = loadWishlistState();
+
+  function saveWishlistState() {
+    try {
+      window.localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistState));
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }
+
+  const isInAppBrowser = /Instagram|Line/i.test(navigator.userAgent || '');
+  if (wishlistInAppHint) {
+    wishlistInAppHint.hidden = !isInAppBrowser;
+  }
+
+  function renderWishlistUI() {
+    const selectedSlugs = new Set(wishlistState.items.map((item) => item.slug));
+
+    wishlistButtons.forEach((btn) => {
+      const slug = btn.dataset.wishlistSlug || '';
+      const isSelected = selectedSlugs.has(slug);
+      btn.classList.toggle('is-selected', isSelected);
+      btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      btn.textContent = isSelected ? '✓ 已選' : '＋清單';
+      const itemName = btn.dataset.wishlistName || '商品';
+      btn.setAttribute(
+        'aria-label',
+        isSelected ? `從待買清單移除 ${itemName}` : `將 ${itemName} 加入待買清單`,
+      );
+      const card = btn.closest('.deal-card');
+      if (card) {
+        card.classList.toggle('is-in-wishlist', isSelected);
+      }
+    });
+
+    const total = wishlistState.items.length;
+    if (total === 0) {
+      if (wishlistBar) wishlistBar.hidden = true;
+      document.body.classList.remove('has-wishlist-bar');
+      return;
+    }
+
+    const totalSavings = wishlistState.items.reduce(
+      (sum, item) => sum + Math.max(0, Math.round(Number(item.savings) || 0)),
+      0,
+    );
+
+    if (wishlistSummaryText) {
+      wishlistSummaryText.textContent = `已選 ${total} 樣，共省 $${totalSavings.toLocaleString('zh-TW')}`;
+    }
+
+    const opened = Math.min(Math.max(0, wishlistState.openedCount), total);
+    wishlistState.openedCount = opened;
+
+    if (wishlistOpenBtn) {
+      const isDone = opened >= total;
+      wishlistOpenBtn.classList.toggle('is-done', isDone);
+      if (opened === 0) {
+        wishlistOpenBtn.textContent = `依序打開（1/${total}）→`;
+      } else if (!isDone) {
+        wishlistOpenBtn.textContent = `開下一個（${opened + 1}/${total}）→`;
+      } else {
+        wishlistOpenBtn.textContent = '已全部打開，去酷澎購物車結帳';
+      }
+    }
+
+    if (wishlistBar) wishlistBar.hidden = false;
+    document.body.classList.add('has-wishlist-bar');
+  }
+
+  function toggleWishlistItem(slug) {
+    const existingIdx = wishlistState.items.findIndex((item) => item.slug === slug);
+    if (existingIdx >= 0) {
+      wishlistState.items.splice(existingIdx, 1);
+      if (existingIdx < wishlistState.openedCount) {
+        wishlistState.openedCount = Math.max(0, wishlistState.openedCount - 1);
+      }
+      wishlistState.openedCount = Math.min(
+        wishlistState.openedCount,
+        wishlistState.items.length,
+      );
+    } else {
+      const info = catalogItemLookup.get(slug);
+      if (!info) return;
+      wishlistState.items.push({ ...info });
+    }
+    saveWishlistState();
+    renderWishlistUI();
+  }
+
+  wishlistButtons.forEach((btn) => {
+    btn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const slug = btn.dataset.wishlistSlug || '';
+      if (!slug) return;
+      toggleWishlistItem(slug);
+    });
+  });
+
+  wishlistClearBtn?.addEventListener('click', () => {
+    wishlistState = { items: [], openedCount: 0 };
+    saveWishlistState();
+    renderWishlistUI();
+  });
+
+  wishlistOpenBtn?.addEventListener('click', () => {
+    const total = wishlistState.items.length;
+    if (total === 0) return;
+
+    if (wishlistState.openedCount >= total) {
+      window.open(COUPANG_CART_URL, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const currentItem = wishlistState.items[wishlistState.openedCount];
+    if (currentItem && currentItem.url) {
+      window.open(currentItem.url, '_blank', 'noopener,noreferrer');
+      if (typeof window.__dailyCalcTrack === 'function') {
+        window.__dailyCalcTrack('click_affiliate', {
+          item_slug: currentItem.slug,
+          item_name: currentItem.name,
+          item_category: currentItem.category,
+          currency: 'TWD',
+          value: currentItem.price || 0,
+          placement: 'wishlist_sequential',
+          outbound_url: currentItem.url,
+          transport_type: 'beacon',
+        });
+      }
+    }
+
+    wishlistState.openedCount = Math.min(total, wishlistState.openedCount + 1);
+    saveWishlistState();
+    renderWishlistUI();
+  });
+
+  renderWishlistUI();
 </script>

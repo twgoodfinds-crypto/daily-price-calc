@@ -37,11 +37,18 @@ const skipBrandPrefix =
 
 const displayTitle = skipBrandPrefix ? nameTrim : `${brandTrim} ${nameTrim}`;
 
+// 自動拆出商品名稱尾端括號內的規格（支援半形與全形括號）
+const specMatch = displayTitle.match(/\s*[（(]([^()（）]+)[）)]\s*$/);
+const candidateTitle = specMatch ? displayTitle.slice(0, specMatch.index).trim() : displayTitle;
+const titleMain = candidateTitle || displayTitle;
+const specText = candidateTitle && specMatch ? specMatch[1].trim() : '';
+
 const coupangText = formatCurrency(product.coupang_price);
 const regularText =
   product.resolvedRegularPrice !== null
     ? formatCurrency(product.resolvedRegularPrice)
     : null;
+const savingsRounded = Math.max(0, Math.round(product.savingsAmount));
 const savingsText =
   product.savingsAmount > 0 ? formatCurrency(product.savingsAmount) : null;
 const roundedSavePct = Math.round(product.savingsPercent);
@@ -73,10 +80,28 @@ const roundedSavePct = Math.round(product.savingsPercent);
         )}
       </div>
     )}
+    <button
+      type="button"
+      class="deal-wishlist-btn"
+      data-wishlist-toggle
+      data-wishlist-slug={product.slug}
+      data-wishlist-name={displayTitle}
+      data-wishlist-url={product.coupang_affiliate_url}
+      data-wishlist-savings={savingsRounded}
+      data-wishlist-category={product.category}
+      data-wishlist-price={product.coupang_price}
+      aria-pressed="false"
+      aria-label={`將 ${titleMain} 加入待買清單`}
+    >
+      ＋清單
+    </button>
   </div>
 
   <div class="deal-body">
-    <h3 class="deal-title">{displayTitle}</h3>
+    <div class="deal-title-group">
+      <h3 class="deal-title">{titleMain}</h3>
+      {specText && <p class="deal-spec">{specText}</p>}
+    </div>
 
     <div class="deal-price-block">
       {savingsText && (

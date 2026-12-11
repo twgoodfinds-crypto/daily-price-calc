@@ -4748,3 +4748,456 @@ body.is-modal-open {
     gap: 14px;
   }
 }
+
+/* ==========================================================================
+   2026-12 新一輪 UI/UX 與轉換率優化
+   ========================================================================== */
+
+/* 1. 頁首單行 56px ＋ 書籤與 IG 雙按鈕（點擊範圍 >= 44×44px） */
+.site-header,
+.site-header--home {
+  height: 56px;
+  min-height: 56px;
+}
+
+.site-header .header-inner,
+.site-header--home .header-inner {
+  height: 56px;
+  min-height: 56px;
+  padding-block: 6px;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.site-header .brand-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  gap: 6px;
+}
+
+.site-header .brand-wordmark {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-header .header-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.bookmark-trigger-btn {
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+.header-ig-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #F0CBD9;
+  background: #FDF3F7;
+  color: #C13584;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(193, 53, 132, 0.08);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.header-ig-btn:hover {
+  background: #C13584;
+  border-color: #C13584;
+  color: #FFFFFF;
+}
+
+.header-ig-btn:active {
+  transform: scale(0.97);
+}
+
+.header-ig-icon {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.header-ig-label {
+  display: none;
+}
+
+@media (max-width: 479px) {
+  .site-header--home .brand-en {
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+  }
+  .site-header--home .brand-zh {
+    font-size: 0.76rem;
+  }
+  .bookmark-trigger-btn {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 768px) {
+  .site-header .header-actions {
+    gap: 8px;
+  }
+  .header-ig-btn {
+    width: auto;
+    padding: 0 14px;
+    gap: 6px;
+  }
+  .header-ig-label {
+    display: inline;
+  }
+}
+
+/* 2. 品名與規格拆行（品名最多 2 行，規格獨立換行不截斷） */
+.deal-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.deal-title {
+  height: auto;
+  max-height: calc(13px * 1.38 * 2);
+  line-clamp: 2;
+}
+
+@media (min-width: 768px) {
+  .deal-title {
+    height: auto;
+    max-height: calc(14px * 1.38 * 2);
+  }
+}
+
+.deal-spec {
+  display: block;
+  margin: 0;
+  white-space: normal;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #666;
+  overflow: visible;
+  word-break: break-word;
+}
+
+/* 3. 熱門關鍵字橫向滑動膠囊列 */
+.hot-keywords-rail {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 1px;
+}
+
+.hot-keywords-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.hot-keywords-label {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7D776E;
+  white-space: nowrap;
+  padding-right: 2px;
+}
+
+.hot-kw-pill {
+  appearance: none;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid #E2DCD2;
+  background: #F5F2EC;
+  color: #3D3A35;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.hot-kw-pill:hover {
+  background: #FFFFFF;
+  border-color: #1C1B1A;
+  color: #1C1B1A;
+}
+
+.hot-kw-pill.is-active {
+  background: #D9381E;
+  border-color: #D9381E;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+/* 4. 待買清單卡片按鈕 ＋ 螢幕底部浮動條 */
+.deal-wishlist-btn {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  z-index: 3;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid #D5CFC4;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1C1B1A;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(28, 27, 26, 0.12);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.deal-wishlist-btn:hover {
+  border-color: #1C1B1A;
+  background: #FFFFFF;
+}
+
+.deal-wishlist-btn:active {
+  transform: scale(0.95);
+}
+
+.deal-wishlist-btn.is-selected {
+  background: #1B6B46;
+  border-color: #1B6B46;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(27, 107, 70, 0.28);
+}
+
+.deal-card.is-in-wishlist {
+  border-color: #1B6B46;
+  box-shadow: 0 0 0 1px rgba(27, 107, 70, 0.22), 0 4px 14px rgba(27, 107, 70, 0.08);
+}
+
+.wishlist-floating-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(28, 27, 26, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #FFFFFF;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.24);
+}
+
+.wishlist-bar-inner {
+  width: 100%;
+  max-width: var(--container);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wishlist-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.wishlist-bar-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wishlist-summary-text {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  white-space: nowrap;
+}
+
+.wishlist-clear-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.wishlist-clear-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.wishlist-open-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  background: #D9381E;
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: auto;
+  box-shadow: 0 2px 10px rgba(217, 56, 30, 0.36);
+  transition: background-color 0.16s ease, transform 0.12s ease;
+}
+
+.wishlist-open-btn:hover {
+  background: #B82B14;
+}
+
+.wishlist-open-btn:active {
+  transform: scale(0.98);
+}
+
+.wishlist-open-btn.is-done {
+  background: #1B6B46;
+  box-shadow: 0 2px 10px rgba(27, 107, 70, 0.36);
+}
+
+.wishlist-open-btn.is-done:hover {
+  background: #145336;
+}
+
+.wishlist-inapp-hint {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #FDE68A;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .wishlist-floating-bar {
+    padding: 12px 1.5rem calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .wishlist-summary-text {
+    font-size: 15px;
+  }
+  .wishlist-open-btn {
+    font-size: 14px;
+    padding: 0 20px;
+  }
+  .wishlist-inapp-hint {
+    text-align: left;
+    font-size: 12px;
+  }
+}
+
+body.has-wishlist-bar .site-footer {
+  padding-bottom: calc(2.5rem + 92px);
+}
+
+/* 5. 圖片載入與破圖防呆（品牌／品名 Fallback 顯示與手機尺寸控管） */
+.thumb-fallback {
+  visibility: hidden;
+}
+
+.thumb-stage.is-img-fallback .thumb-fallback {
+  opacity: 1;
+  visibility: visible;
+  z-index: 1;
+  background: linear-gradient(180deg, #F8F6F1 0%, #EFECE4 100%);
+  border: 1px dashed #DFDAD0;
+  border-radius: 8px;
+}
+
+.thumb-fallback-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #5C5852;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+.deal-thumb-wrap .thumb-img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* 6. 手機版排序下拉選單防換行微調 */
+.sort-select {
+  white-space: nowrap;
+  max-width: none;
+  font-size: 12.5px;
+  padding: 0 26px 0 9px;
+}
+
+@media (min-width: 768px) {
+  .sort-select {
+    font-size: 13.5px;
+    padding: 0 30px 0 12px;
+  }
+}

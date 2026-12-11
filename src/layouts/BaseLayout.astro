@@ -133,11 +133,6 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
         </a>
 
         <div class="header-actions">
-          {!isHome && (
-            <a href="/" class="header-back-pill">
-              ← 完整比價表
-            </a>
-          )}
           <button
             type="button"
             class="bookmark-trigger-btn"
@@ -147,6 +142,33 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
           >
             📌 加入書籤
           </button>
+          {igUrl && igHandle && (
+            <a
+              href={igUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="header-ig-btn"
+              aria-label={`前往 Instagram @${igHandle}`}
+            >
+              <svg
+                class="header-ig-icon"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+              </svg>
+              <span class="header-ig-label">IG @{igHandle}</span>
+            </a>
+          )}
         </div>
       </div>
     </header>
@@ -312,6 +334,10 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
           var target = event.target;
           if (!(target instanceof Element)) return;
 
+          if (target.closest('[data-wishlist-toggle]')) {
+            return;
+          }
+
           var openBtn = target.closest('[data-open-bookmark]');
           if (openBtn) {
             event.preventDefault();
@@ -427,6 +453,20 @@ gtag('config', ${JSON.stringify(analyticsConfig.gaMeasurementId)}, ${JSON.string
             is_god_tier: viewEl.dataset.itemGodTier === 'true',
           });
         }
+
+        /* 圖片破圖防呆：補捉在 script 執行前已載入失敗的圖片 */
+        function checkBrokenThumbs() {
+          var imgs = document.querySelectorAll('.thumb-img');
+          imgs.forEach(function (img) {
+            if (img instanceof HTMLImageElement && img.complete && img.naturalWidth === 0) {
+              var stage = img.closest('.thumb-stage');
+              if (stage) stage.classList.add('is-img-fallback');
+              img.remove();
+            }
+          });
+        }
+        checkBrokenThumbs();
+        window.addEventListener('load', checkBrokenThumbs);
       })();
     </script>
   </body>
