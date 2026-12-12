@@ -61,13 +61,8 @@
     ],
     "best_for": "想找大抽數大品牌、但套房空間有限放不下 72～96 包巨型箱的人",
     "editor_note": "以酷澎常見 56 包（14包×4袋）計算，每抽約 0.0752 元已經進到 0.078 元囤貨門檻。提醒下單前先瞄一眼商品頁選單目前選的是幾袋裝再結帳。",
-<<<<<<< HEAD
     "updated_at": "2026-12-12",
     "image_url": "https://ads-partners.tw.coupang.com/image1/o5f7XYrWDsTy52KVo2AKZfHG7H8XJ-4yGZ0Aj98P0BttmJ4aZOjIN9emdO4E4rQ8zOQ6FE7u2vDyAlyf73p8Q6Lmx7MJqrzLQEppmfUpk7BjoNBT5ycBha6V3GrKG2sWLt10HRszOnFWqq5jjFEkByn_ojSjvxPM7JZmiNQ9WJRwBQy73QuD0q1db5nq5TvMgGxpTTFziEnpvLqovN__vJBMJthglsSCDjUokAZrPl0M4wx553-UIbPigzdRLJzlq1AbDYQFj073atXBgKJx6QRq3oXX4Lew7qo1-6VzK8MJ3TH_-tEO7M_MdkbSzTA3KbnntPOMM0_jGh1nYP80nCE3dgaaK-76eIbK0hMTqtx7q0Q_vTKKSd6syEhRth9UZ2k=",
-=======
-    "updated_at": "2026-12-11",
-    "image_url": "https://ads-partners.tw.coupang.com/image1/sqSwFMdi2MM37yMMssF3X5EdbodHR6toFMRMZZWYDJuvA3v1qKdWVjvdH0XoIvQQ1XelQkf-wRgXNOMLeuNO8QnSpMIKFj9GKmCS8UGLb8fIXnhrvQDLIuDWYvuYew7JbLmq7V4yuhVOHAkKDjt23O9lnn7nb8ndDfNP73Dk7sECMNhEtK9uBp23-Tj7CDrsrvdw0NAQBODSGmzupSJUU_G5zqIhLwVG99-5dFZBRAC9gwFRyi79QTgbi3lELuFEOKYFvlhJeGM6-ySLJR1_ik4LZKsMiLVzezTzzKQjRZp4Ovkup6SjxbCZNd4_E1GJlozvzUYA0HyBw3cU9itZVykM-gtQvmsnBQrPcj7qDcI52Nkzf2aiJdbEVYxttAiyXNs=",
->>>>>>> f639f30 (chore(data): update daily product prices (2026-12-11))
     "seo": {
       "title": "倍潔雅 抽取式衛生紙 (150抽×56包/箱) 酷澎多少錢？每抽只要 $0.0660 元｜比價試算與神價分析",
       "description": "倍潔雅抽取式衛生紙150抽共56包箱購總價554元，換算每抽僅約0.0660元，已經低於0.078元的囤貨神價門檻。一箱總計8400抽，空間有限又想省錢的小家庭趕快手刀。",
@@ -566,11 +561,7 @@
     "units_per_pack": 168,
     "total_units": 168,
     "regular_price": 1699,
-<<<<<<< HEAD
     "coupang_price": 1396,
-=======
-    "coupang_price": 1184,
->>>>>>> f639f30 (chore(data): update daily product prices (2026-12-11))
     "god_tier_unit_price": 7.0,
     "coupang_affiliate_url": "https://coupa.ng/crswoZ",
     "features": [
@@ -580,13 +571,8 @@
     ],
     "best_for": "已經進入學爬學走、穿黏貼型會一直扭來扭去難包好的 L 號寶寶",
     "editor_note": "整箱 168 片除下來每片約 7.60 元，比單買散包（動輒 9～10 元/片）便宜不少，但離媽媽群常喊的 7 元以下囤貨甜價還差幾毛。有券折抵時下手會更漂亮。",
-<<<<<<< HEAD
     "updated_at": "2026-12-12",
     "image_url": "https://thumbnail14.coupangcdn.com/thumbnails/remote/512x512ex/image/retail/images/107130442324463-94fa9520-d63a-48ff-8f9c-3a9df77f33f4.jpg",
-=======
-    "updated_at": "2026-12-11",
-    "image_url": "https://thumbnail7.coupangcdn.com/thumbnails/remote/512x512ex/image/retail/images/107130442324463-94fa9520-d63a-48ff-8f9c-3a9df77f33f4.jpg",
->>>>>>> f639f30 (chore(data): update daily product prices (2026-12-11))
     "seo": {
       "title": "Pampers 幫寶適 清新幫拉拉褲 L號 酷澎多少錢？每片只要 $7.60 元｜比價試算與神價分析",
       "description": "幫寶適清新幫拉拉褲L號168片箱購總價1276元，換算每片單價7.60元。比實體量販便宜但未達7元神價，適合家裡有愛翻身寶寶的爸媽參考。",
@@ -605,10 +591,7 @@
           "a": "是一樣的箱裝正品，主打輕薄透氣且褲型一套就穿好。幫寶適版型較合身，腿庫寶寶建議實際評估體重，必要時 L 號穿不下可提早換 XL 號。"
         }
       ]
-    },
-    "previous_price": 1316,
-    "promo_tag": "限時降價",
-    "promo_until": "2026-12-14"
+    }
   },
   {
     "slug": "pampers-jp-tape-l-138",
@@ -704,15 +687,7 @@
     "units_per_pack": 4000,
     "total_units": 16000,
     "regular_price": 599,
-<<<<<<< HEAD
     "coupang_price": 439,
-=======
-<<<<<<< HEAD
-    "coupang_price": 389,
-=======
-    "coupang_price": 339,
->>>>>>> f639f30 (chore(data): update daily product prices (2026-12-11))
->>>>>>> 22d65ee (chore(data): auto-sync product updates (2026-12-12 13:56))
     "god_tier_unit_price": 0.025,
     "coupang_affiliate_url": "https://coupa.ng/crrrPq",
     "features": [
@@ -722,17 +697,8 @@
     ],
     "best_for": "每天都在洗全家大小衣服或工作服、想把洗劑成本壓到極致的務實家庭",
     "editor_note": "4000g×4 桶賣 NT$365 折算每克只要 0.0228 元（不到一百元一桶），根本不用看門檻直接稱霸省錢清單！記得點去酷澎頁面確認選的是「4桶箱裝」規格再下單。",
-<<<<<<< HEAD
     "updated_at": "2026-12-12",
-<<<<<<< HEAD
     "image_url": "https://ads-partners.tw.coupang.com/image1/cn1AV1L3w89f5zW2cvX2iYd4XjRTvjY8jUc1SpFe7j_YcAEcUplNtccnlA4iWJLVShHLYvfvSRrwTd6W7gKj8bX6oi9N-6XW34l3-51rTekJoK1xzpcfZb6xcEnUikU448vAlf20-yU3USBpUM45hKW-KQkbSybnNx5Uzyzl6u9Vuw_gROASPQGJ6UmjeNQFb2wiyjcc-4nYZ_UkWFHrsx3MoVyK0onL25ymcpGa7spHXaZkIatjublwHCTUcK0_5oME1N-BgI9JnQIHyMWlmWZAegw__4WMpSk8VFuX5hjykfLP-se4RMj2q8mh-Vl8iKSwgFEj-r2J69EYE55GgF_OLNvCQtU22_LHt7WhgoGq6xew0HinJ9P4GpV46oX6QDiEDzg=",
-=======
-    "image_url": "https://ads-partners.tw.coupang.com/image1/-XwoMm4pJHATNes0-VPBrorFw5ArRqQskM4raQbN_JWRRmm-ed4j4kDsz3U3ORQHZU4EVICWAh2cOA0yHoR3KR8wNkqX_9RamzhxdbFvagDlOdj5YlNKs1E2HYTwDr430JeOlC4G6ohAiVBZdi6RNkuhHbBNFBwNJS1QVos0nhg1rnyMb0zaZkt5zFfSnFJKzC4km1CZfua9jj7cI-7KCfRotXcrLNEj83DmhZr-CZgKjuz0djb4Qtzqir0Ga1WhY4NaGANHYUv9O7VMfc2lt5U-eCc0p_4xkAivTIBdxDxRHll33sx_wzSYZ6MA84t0B9qb0SUOOwYVH0ZuViSy6F87q7XMCQxv2bByNS2IVxB4NEDo1fsN_BAxwn6nItmb46SYS9A=",
-=======
-    "updated_at": "2026-12-11",
-    "image_url": "https://ads-partners.tw.coupang.com/image1/KQUrrjmCdJIGKoQjKdD8AUE2RLVYiWKIDpyhSa9DIL1_1umIPvOK6mOyDQS_ESnOfy6p_xrLb1x2b4p4K9W2-cyau8jQ6sLckYH5Q4t9awyl-5M3HdJzK8NMDlyx1LOestdgneHfOSzIw5p_Wecrg_exF6x_mQdSU8scbHfsQFJCqoSaO1QjQ5A1zjo5Scf_k20WSJuQOX25DinIwyRjg7K3s5_pFBYarBxtTtteOP3b-6HwZVe24Dasw9_895MoslYGmKD6zlNIyi_mRg-fTEnnM-3VfduncSsBwAa5cWxKfaNfCrT6tJSt_8aNr7FlZ_-tEVDjCIDh5nBphfm3NLe37wpQP4r2H_Wbv-_-2725VNc967EAUoowV912",
->>>>>>> f639f30 (chore(data): update daily product prices (2026-12-11))
->>>>>>> 22d65ee (chore(data): auto-sync product updates (2026-12-12 13:56))
     "seo": {
       "title": "Magic Amah 妙管家 抗菌濃縮洗衣精 酷澎多少錢？每克只要 $0.0224 元｜比價試算與神價分析",
       "description": "Magic Amah 妙管家抗菌濃縮洗衣精 4000g×4桶箱購總價 358 元，換算每克 0.0224 元，比價好市多與全聯更便宜，已達神價門檻，網購直接扛到家最輕鬆。",
@@ -751,10 +717,7 @@
           "a": "規格完全相同，都是 4000g 正裝容量。差別在於網購直接送到家，省去自己去大賣場扛 16 公斤重物的力氣。"
         }
       ]
-    },
-    "previous_price": 354,
-    "promo_tag": "限時降價",
-    "promo_until": "2026-12-14"
+    }
   },
   {
     "slug": "magic-clean-handwash-rose-3785ml",
@@ -1365,7 +1328,7 @@
     "units_per_pack": 23,
     "total_units": 23,
     "regular_price": 249,
-    "coupang_price": 198,
+    "coupang_price": 169,
     "god_tier_unit_price": 5.5,
     "coupang_affiliate_url": "https://coupa.ng/crsIdn",
     "features": [
@@ -1376,7 +1339,7 @@
     "best_for": "想先試用白蘭香氛系列看香味喜不喜歡、或需要一個原廠硬盒之後倒補充包的人",
     "editor_note": "單盒換算每顆 7.00 元離 5.5 元好價還有一段距離，如果沒有缺收納盒或指定要試玫瑰青檸味道，建議改看 60 顆補充包每顆只要 4.6 元會划算很多。",
     "updated_at": "2026-12-11",
-    "image_url": "https://ads-partners.tw.coupang.com/image1/XgVYpfkFIRtXSoF-Xqsn0PCTsTVoYv9vNXHgrVc9nR4g72tLQiFf2SV4TKQ9Fj3pPddmk4oc9GDbKLj0SPN4ATnOPUs9x0UjMP208CeI8l4VxSfk5QNRhKcdkjbQ-yiT9tATlxK3nY3FVIhYp5bXgxO5GrKd_5Za-LGXNzPgKW_G1upoxVHLC73N5NptHhgohcKRKEtb6blviwlVO5C5aC_B1RRh6U1upcs9CgP4tE27yEg63NOZAt4OeShE2pMIlO7GoOlpq4EnzlNkANBS_89lEURD0c1BBsvC8XGhCBgsuF7t5xeQKe4qwRZvOC_6B2Arm6aKnLdwoNQsBO9oXY_53EmTM85uO462yE_2RkeHcVvvo2-vCh7gMOB07WuJpvI2IR0wCq9f5tn7VdnIIU1K-gKpwXXZFeY=",
+    "image_url": "https://ads-partners.tw.coupang.com/image1/BVJ-f2U5o0gFRZtCBfgbVWlWOtOJyxRAlmknmrppHuPt6Et8Uq4_UTAD6A_yz1NCp9J9wrslz1FgTCiSDUtKBT-DjMSO9fHwbuenVhCkBR0fhh2zG8yCfTSwU6KNuv_tgfW7wQQe9vG0HbaUYWs4zJQoKDAX2I7xDTEd_yQoQWEik_nTOOghd4sYGxXYBoB1NESZHGx3zEzw-RjXVy6NsBL8f34SZBzIelCVyeiAvQ1J1IJkr5XKWHcXp-FUZltt6_ygPfY56UNX6-ZrwCSpRm5kSa7KQP5Ylqq1iFWLPqz6R2bcNf4jfn26DuRxTv4b7Byec68dgA8agZ5RR2ZGJCS97aEKH7TIdvEPOBSnS1-b4b8cZBqaPRSxSGEv3fOXfpm-zA_vFtu8Yu7hvexeeICtJQ==",
     "seo": {
       "title": "白蘭香氛洗衣球 澄淨玫瑰+青檸 酷澎多少錢？每顆只要 $8.65 元｜比價試算與神價分析",
       "description": "白蘭香氛洗衣球澄淨玫瑰+青檸 23 顆盒裝酷澎售價 199 元，換算每顆約 8.65 元，一般量販參考價約 249 元。此規格為嚐鮮防潮盒裝，單價高於大包裝，未達 5.5 元神價門檻。",
@@ -1395,7 +1358,10 @@
           "a": "一樣是白蘭原廠的 23 顆盒裝規格，最大特色是附有防潮扣蓋硬盒，適合租屋族或是想先買一盒回家試聞澄淨玫瑰青檸香味的人。"
         }
       ]
-    }
+    },
+    "previous_price": 198,
+    "promo_tag": "限時降價",
+    "promo_until": "2026-12-14"
   },
   {
     "slug": "knh-hiwater-wipes-80-12",
@@ -1494,7 +1460,7 @@
     "units_per_pack": 184,
     "total_units": 184,
     "regular_price": 1680,
-    "coupang_price": 1210,
+    "coupang_price": 1148,
     "god_tier_unit_price": 6.5,
     "coupang_affiliate_url": "https://coupa.ng/crsIdq",
     "features": [
@@ -1504,8 +1470,8 @@
     ],
     "best_for": "白天換片頻繁、希望找到不悶紅屁股且褲型穿脫方便的日系褲型尿布家庭",
     "editor_note": "L 號 184 片折算每片 6.58 元，離 6.5 元神價僅僅差 0.08 元；日系 L 號褲型能壓在六字頭其實已經非常能下手，不怕突然斷貨。",
-    "updated_at": "2026-12-09",
-    "image_url": "https://thumbnail8.coupangcdn.com/thumbnails/remote/512x512ex/image/retail/images/133897720747932-2693a45a-7d19-4566-b147-a7f867b73799.png",
+    "updated_at": "2026-12-11",
+    "image_url": "https://thumbnail13.coupangcdn.com/thumbnails/remote/512x512ex/image/retail/images/133897720747932-2693a45a-7d19-4566-b147-a7f867b73799.png",
     "seo": {
       "title": "GOO.N 大王 輕薄舒爽褲型紙尿褲 L號 酷澎多少錢？每片只要 $6.58 元｜比價試算與神價分析",
       "description": "GOO.N 大王輕薄舒爽褲型紙尿褲 L號箱購 184 片總價 1210 元，換算每片只要 6.58 元。雖然距離 6.5 元神價差一點點，但以日系 L 號褲型來說，六字頭已經非常划算，推薦家長趁特價囤貨。",
@@ -1525,9 +1491,9 @@
         }
       ]
     },
-    "previous_price": 1248,
+    "previous_price": 1210,
     "promo_tag": "限時降價",
-    "promo_until": "2026-12-12"
+    "promo_until": "2026-12-14"
   },
   {
     "slug": "pampers-ichiban-tape-nb-s-144",
