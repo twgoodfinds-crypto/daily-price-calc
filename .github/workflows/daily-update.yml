@@ -2,8 +2,11 @@ name: Daily Price Sync
 
 on:
   schedule:
-    # 台灣時間每天 00:30、08:30、12:30、18:30 自動追蹤降價與 Goldbox 特賣（UTC 16:30, 00:30, 04:30, 10:30）
+    # 平日台灣時間每天 4 次：00:30、08:30、12:30、18:30 自動追蹤降價與 Goldbox 特賣（UTC 16:30, 00:30, 04:30, 10:30）
     - cron: '30 0,4,10,16 * * *'
+    # 大促檔期加開台灣時間晚間 21:00（UTC 13:00）：雙11（11/1-11/14）、黑五（11/20-11/30）、網一與雙12（12/1-12/14）
+    - cron: '0 13 1-14,20-30 11 *'
+    - cron: '0 13 1-14 12 *'
   workflow_dispatch:
     inputs:
       promo_label:
@@ -38,7 +41,7 @@ jobs:
           COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
           COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
           COUPANG_PROMO_LABEL: ${{ inputs.promo_label || '' }}
-        run: python scripts/update_prices.py
+        run: python scripts/update_prices.py --touch-checked-at
 
       - name: Check for price updates
         id: changes

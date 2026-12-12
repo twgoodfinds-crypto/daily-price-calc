@@ -5201,3 +5201,157 @@ body.has-wishlist-bar .site-footer {
     padding: 0 30px 0 12px;
   }
 }
+
+/* ==========================================================================
+   2026-12 可信度升級：規格完整顯示、他網來源、單價公式、查價時間
+   ========================================================================== */
+.deal-spec {
+  display: block;
+  margin: 0;
+  white-space: normal;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: #5C5852;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+}
+
+@media (min-width: 768px) {
+  .deal-spec {
+    font-size: 12.5px;
+  }
+}
+
+.deal-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 2px;
+  line-height: 1.35;
+}
+
+.deal-price-coupang {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1C1B1A;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .deal-price-coupang {
+    font-size: 15.5px;
+  }
+}
+
+.deal-price-sep {
+  display: inline-flex;
+  justify-content: center;
+  width: 7px;
+  font-size: 10.5px;
+  color: #BEB8AE;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.deal-price-other {
+  display: inline;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #6E6961;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.deal-price-regular {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #6E6961;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.deal-price-source {
+  font-size: 10px;
+  font-weight: 500;
+  color: #7A756D;
+  white-space: normal;
+  word-break: break-word;
+}
+
+@media (min-width: 768px) {
+  .deal-price-other,
+  .deal-price-regular {
+    font-size: 11.5px;
+  }
+  .deal-price-source {
+    font-size: 11px;
+  }
+}
+
+.deal-unit-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 0;
+  max-width: 100%;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #E8F4ED;
+  color: #16593B;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+}
+
+.deal-unit-main {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.deal-unit-formula {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #2B6A4C;
+  letter-spacing: -0.01em;
+  word-break: break-word;
+}
+
+@media (min-width: 768px) {
+  .deal-unit-pill {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .deal-unit-formula {
+    font-size: 11px;
+  }
+}
+
+.deal-checked-note {
+  margin: auto 0 0;
+  padding-top: 2px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: #7A756D;
+  white-space: normal;
+  word-break: break-word;
+}
+
+@media (min-width: 768px) {
+  .deal-checked-note {
+    font-size: 11px;
+  }
+}
+
+.deal-cta-wrap {
+  margin-top: 2px;
+  padding-top: 2px;
+  width: 100%;
+}

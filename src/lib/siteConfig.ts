@@ -1,6 +1,6 @@
 export const SITE_CONFIG = {
   instagramHandle: 'twgoodfinds',
-  dailyUpdateSchedule: '每天 12:00 更新',
+  dailyUpdateSchedule: '每日 4 次自動核價（大促加開 21:00）',
 } as const;
 
 export function getInstagramProfileUrl(): string | null {

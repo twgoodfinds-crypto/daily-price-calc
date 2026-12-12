@@ -29,11 +29,14 @@ export interface ProductSeo {
   faqs: ProductSeoFaqItem[];
 }
 
+export type OtherSourcePlatform = 'momo' | '蝦皮' | '';
+
 export interface Product {
   slug: string;
   category: Category;
   brand: string;
   name: string;
+  spec?: string;
   unit_name: string;
   pack_count: number;
   units_per_pack: number;
@@ -51,14 +54,35 @@ export interface Product {
   promo_tag?: string;
   promo_until?: string;
   updated_at: string;
+  checked_at?: string;
+  other_source_platform?: OtherSourcePlatform;
+  other_source_seller?: string;
+  other_checked_at?: string;
 }
 
 export interface ParsedUnitPrice {
   unitLabel: string;
   unitPrice: number;
+  /** 單價摘要，如「每抽 $0.12」 */
+  shortText: string;
+  /** 計算公式，如「$845 ÷ 7,200抽」或「$199 ÷ 1,000ml × 100」 */
+  formulaText: string;
+  /** 完整顯示文字，如「每抽 $0.12（$845 ÷ 7,200抽）」 */
   displayText: string;
   /** 用於「單價最低」排序之數值 */
   sortUnitPrice: number;
+}
+
+export interface CardTitleSpec {
+  displayTitle: string;
+  titleMain: string;
+  specText: string;
+}
+
+export interface OtherSourcePriceDisplay {
+  priceText: string;
+  sourceNote: string;
+  fullText: string;
 }
 
 export interface ProductWithMetrics extends Product {
@@ -152,8 +176,8 @@ const BRAND_DEDUP_ALIASES: ReadonlyArray<readonly [RegExp, string]> = [
   [/yankee\s*candle/gi, 'yankeecandle'],
 ];
 
-const NON_CONSUMABLE_UNIT_RE =
-  /保溫杯|隨行杯|馬克杯|珍奶杯|水杯|咖啡杯|養生壺|快煮壺|美食鍋|電煮|料理鍋|融蠟燈|投影燈|行動電源|快充|充電器|充電線|刮鬍刀|電鬍刀|筋膜槍|電暖器|暖風機|暖暖毯|法蘭絨毯|擺件|擴香花禮|禮盒組$/;
+const EXCLUDED_UNIT_PRICE_RE =
+  /禮盒|茶禮|花禮|禮物|倒數日曆|聖誕派對|對杯|杯碟|器具套[組组]|能量寶盒|聖誕襪|聖誕中筒襪|潔膚\d+件組|5種\+手提袋組|12種套組|玩具|軌道車|積木|樂高|模型|拼圖|捏捏|公仔|玩偶|娃娃|吉祥物|水豚泡湯|保溫杯|保溫瓶|隨行杯|馬克杯|珍奶杯|水杯|咖啡杯|養生壺|快煮壺|美食鍋|電煮|蒸煮鍋|料理鍋|融蠟燈|薰香燈|投影燈|小夜燈|行動電源|移動電源|快充|充電器|充電頭|充電線|轉接頭|刮鬍刀|電鬍刀|吹風機|筋膜槍|按摩器|按摩儀|電暖器|暖風機|暖手寶|暖暖蛋|暖暖毯|法蘭絨毯|毯被|擺件|掛繩|香氛蠟燭|月光蠟燭|香氛膏/;
 
 export function normalizeProductDedupKey(product: Pick<Product, 'brand' | 'name'>): string {
   let raw = `${product.brand || ''} ${product.name || ''}`
@@ -197,120 +221,425 @@ export function extractTimestampNum(updatedAt: string | undefined): number {
 }
 
 /**
- * 手機卡片精簡單價格式：
- * - < 0.01：3 位小數（避免變 0.00）
- * - < 1：2 位小數（如 0.07、0.29）
- * - 1 ~ 19.99：1 位小數，整數去 .0（如 3.5、6）
- * - >= 20：四捨五入整數（如 32）
+ * 卡片單價格式（統一規範）：
+ * - 小於 $1：固定顯示兩位小數（如 0.12、0.07）
+ * - $1 以上：固定顯示一位小數（如 7.8、3.6、19.9、79.3）
  */
-export function formatSmartUnitPrice(price: number): string {
-  if (!Number.isFinite(price) || price <= 0) return '0';
-  if (price < 0.01) return price.toFixed(3);
-  if (price < 1) return price.toFixed(2);
-  if (price < 20) {
-    const fixed = price.toFixed(1);
-    return fixed.endsWith('.0') ? fixed.slice(0, -2) : fixed;
+export function formatCardUnitPrice(price: number): string {
+  if (!Number.isFinite(price) || price <= 0) return '0.00';
+  if (price < 1) {
+    return (Math.round(price * 100) / 100).toFixed(2);
   }
-  return Math.round(price).toLocaleString('zh-TW');
+  const rounded = Math.round(price * 10) / 10;
+  const fixed = rounded.toFixed(1);
+  const [intPart, decPart] = fixed.split('.');
+  return `${Number(intPart).toLocaleString('zh-TW')}.${decPart}`;
+}
+
+export function formatSmartUnitPrice(price: number): string {
+  return formatCardUnitPrice(price);
+}
+
+function formatFormulaQuantity(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0';
+  if (Math.abs(value - Math.round(value)) < 1e-6) {
+    return Math.round(value).toLocaleString('zh-TW');
+  }
+  return (Math.round(value * 10) / 10).toLocaleString('zh-TW', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
+
+function buildPerUnitResult(
+  price: number,
+  total: number,
+  unitLabel: string,
+): ParsedUnitPrice {
+  const unitPrice = price / total;
+  const shortText = `每${unitLabel} $${formatCardUnitPrice(unitPrice)}`;
+  const formulaText = `$${formatCurrency(price)} ÷ ${formatFormulaQuantity(total)}${unitLabel}`;
+  return {
+    unitLabel,
+    unitPrice,
+    shortText,
+    formulaText,
+    displayText: `${shortText}（${formulaText}）`,
+    sortUnitPrice: unitPrice,
+  };
+}
+
+function buildPer100Result(
+  price: number,
+  totalAmount: number,
+  baseUnit: 'ml' | 'g',
+): ParsedUnitPrice {
+  const unitPrice = (price / totalAmount) * 100;
+  const unitLabel = `100${baseUnit}`;
+  const shortText = `每${unitLabel} $${formatCardUnitPrice(unitPrice)}`;
+  const formulaText = `$${formatCurrency(price)} ÷ ${formatFormulaQuantity(totalAmount)}${baseUnit} × 100`;
+  return {
+    unitLabel,
+    unitPrice,
+    shortText,
+    formulaText,
+    displayText: `${shortText}（${formulaText}）`,
+    sortUnitPrice: unitPrice,
+  };
+}
+
+function extractExplicitTotalMeasure(text: string, target: 'ml' | 'g'): number | null {
+  const normalized = text.normalize('NFKC').replace(/[×X*]/g, 'x');
+  if (target === 'ml') {
+    const multi = normalized.match(
+      /(\d+(?:\.\d+)?)\s*ml\s*(?:x\s*(\d+)|[（(]\s*(\d+)\s*(?:入|瓶|包|罐|盒|袋))/i,
+    );
+    if (multi) {
+      const vol = Number(multi[1]);
+      const cnt = Number(multi[2] || multi[3]);
+      if (vol > 0 && cnt > 0) return vol * cnt;
+    }
+    const literMulti = normalized.match(
+      /(\d+(?:\.\d+)?)\s*L\s*(?:x\s*(\d+)|[（(]\s*(\d+)\s*(?:入|瓶|桶|包|罐))?/i,
+    );
+    if (literMulti && /\bL\b/i.test(literMulti[0])) {
+      const vol = Number(literMulti[1]);
+      const cnt = Number(literMulti[2] || literMulti[3] || 1);
+      if (vol > 0 && cnt > 0) return vol * 1000 * cnt;
+    }
+    const single = normalized.match(/(\d+(?:\.\d+)?)\s*ml\b/i);
+    if (single) {
+      const vol = Number(single[1]);
+      if (vol > 0) return vol;
+    }
+    return null;
+  }
+
+  const multiG = normalized.match(
+    /(\d+(?:\.\d+)?)\s*(?:g|克|公克)\s*(?:x\s*(\d+)|[（(]\s*(\d+)\s*(?:入|包|盒|袋|條|瓶|罐))/i,
+  );
+  if (multiG) {
+    const weight = Number(multiG[1]);
+    const cnt = Number(multiG[2] || multiG[3]);
+    if (weight > 0 && cnt > 0) return weight * cnt;
+  }
+  const singleG = normalized.match(/(\d+(?:\.\d+)?)\s*(?:g|克|公克)\b/i);
+  if (singleG) {
+    const weight = Number(singleG[1]);
+    if (weight > 0) return weight;
+  }
+  return null;
 }
 
 /**
- * 自動從現有欄位或品名解析數量並計算卡片單價試算行；
- * 無法合理拆算的單件商品（如單台家電、單入禮盒）回傳 null，前端自動隱藏該行。
+ * 統一各類別單價單位並附帶計算公式：
+ * - 衛生紙、濕紙巾：每抽
+ * - 尿布：每片
+ * - 洗衣膠囊、洗衣球、保健膠囊：每顆
+ * - 液體（洗髮精、沐浴乳、洗衣精、精華、飲品等）：每100ml（若原包裝以克標示則誠實算每100g）
+ * - 食物、粉末、堅果、咖啡豆：每100g（拆不出克數就不顯示，不猜重量）
+ * - 玩具、禮盒、電器、零件數、無明確數量者：回傳 null（不顯示單價）
  */
 export function parseCardUnitPrice(product: Product): ParsedUnitPrice | null {
   const price = Number(product.coupang_price);
   if (!Number.isFinite(price) || price <= 0) return null;
 
+  const name = (product.name || '').normalize('NFKC');
+  const spec = (product.spec || '').normalize('NFKC');
+  const text = `${(product.brand || '').normalize('NFKC')} ${name} ${spec}`;
   const unitRaw = (product.unit_name || '').trim();
+  const lowerUnit = unitRaw.toLowerCase();
   const totalUnits = Number(product.total_units);
 
-  // 1) 優先使用結構化欄位（total_units > 1）
-  if (Number.isFinite(totalUnits) && totalUnits > 1 && unitRaw) {
-    // 排除明顯為單品誤標數量的單件小家電（例如「十合一行動電源 (3個轉接頭)」）
-    if (unitRaw === '台' && /行動電源|轉接頭|快充|吹風機|筋膜槍/.test(product.name)) {
-      return null;
-    }
-
-    const lowerUnit = unitRaw.toLowerCase();
-    if (lowerUnit === '毫升' || lowerUnit === 'ml' || lowerUnit === '克/毫升') {
-      const isPer100 = totalUnits >= 50;
-      const unitPrice = isPer100 ? (price / totalUnits) * 100 : price / totalUnits;
-      const label = isPer100 ? '100ml' : 'ml';
-      return {
-        unitLabel: label,
-        unitPrice,
-        displayText: `每${label} $${formatSmartUnitPrice(unitPrice)}`,
-        sortUnitPrice: price / totalUnits,
-      };
-    }
-
-    if (lowerUnit === '克' || lowerUnit === '公克' || lowerUnit === 'g') {
-      const isPer100 = totalUnits >= 50;
-      const unitPrice = isPer100 ? (price / totalUnits) * 100 : price / totalUnits;
-      const label = isPer100 ? '100g' : 'g';
-      return {
-        unitLabel: label,
-        unitPrice,
-        displayText: `每${label} $${formatSmartUnitPrice(unitPrice)}`,
-        sortUnitPrice: price / totalUnits,
-      };
-    }
-
-    const unitPrice = price / totalUnits;
-    return {
-      unitLabel: unitRaw,
-      unitPrice,
-      displayText: `每${unitRaw} $${formatSmartUnitPrice(unitPrice)}`,
-      sortUnitPrice: unitPrice,
-    };
-  }
-
-  // 2) 若欄位為 1 或缺失，嘗試從品名解析明確數量（排除單件家電／水杯／燈具）
-  const normalizedName = (product.name || '').normalize('NFKC');
-  if (NON_CONSUMABLE_UNIT_RE.test(normalizedName)) {
+  // 排除玩具、禮盒、電器、零件數與非消耗品單件
+  if (EXCLUDED_UNIT_PRICE_RE.test(text)) {
     return null;
   }
 
-  // 雙重規格：例如 150抽×72包、80張×8包、22顆×6盒
-  const multiMatch = normalizedName.match(
-    /(\d+)\s*(抽|張|顆|片|條|包|個|枚|支|雙)\s*[×xX*]\s*(\d+)\s*(包|捲|盒|袋|組|入|瓶)?/,
-  );
-  if (multiMatch) {
-    const a = Number(multiMatch[1]);
-    const unit = multiMatch[2];
-    const b = Number(multiMatch[3]);
-    const total = a * b;
-    if (total > 1) {
-      const unitPrice = price / total;
-      return {
-        unitLabel: unit,
-        unitPrice,
-        displayText: `每${unit} $${formatSmartUnitPrice(unitPrice)}`,
-        sortUnitPrice: unitPrice,
-      };
+  // 0) 密實袋／保鮮袋／耐熱袋／垃圾袋（置於尿布判斷前，避免「尿布除臭垃圾袋」誤判為尿布）
+  if (/密實袋|保鮮袋|耐熱袋|垃圾袋/.test(text)) {
+    if ((unitRaw === '個' || unitRaw === '入') && Number.isFinite(totalUnits) && totalUnits > 1) {
+      return buildPerUnitResult(price, totalUnits, '個');
     }
+    return null;
   }
 
-  // 單一明確數量：例如 73顆、208片、6包、50條（排除「附2顆燈泡」之類贈品）
-  const singleMatch = normalizedName.match(
-    /(?<![附贈送])\b(\d+)\s*(抽|顆|片|包|條|張|枚|雙|罐|盒|袋)(?!裝?\s*\+)/,
-  );
-  if (singleMatch) {
-    const count = Number(singleMatch[1]);
-    const unit = singleMatch[2];
-    if (count >= 2) {
-      const unitPrice = price / count;
-      return {
-        unitLabel: unit,
-        unitPrice,
-        displayText: `每${unit} $${formatSmartUnitPrice(unitPrice)}`,
-        sortUnitPrice: unitPrice,
-      };
+  // 1) 衛生紙、濕紙巾 -> 每抽
+  if (/衛生紙|濕紙巾|濕巾|柔濕巾/.test(text)) {
+    if ((unitRaw === '抽' || unitRaw === '張') && Number.isFinite(totalUnits) && totalUnits > 1) {
+      return buildPerUnitResult(price, totalUnits, '抽');
     }
+    return null;
+  }
+
+  // 2) 廚房紙巾 -> 每張
+  if (/廚房紙巾|廚紙/.test(text)) {
+    if ((unitRaw === '張' || unitRaw === '抽') && Number.isFinite(totalUnits) && totalUnits > 1) {
+      return buildPerUnitResult(price, totalUnits, '張');
+    }
+    return null;
+  }
+
+  // 3) 尿布 -> 每片
+  if (/尿布|紙尿褲|拉拉褲|好動褲|一級幫|黏貼型/.test(text)) {
+    if (unitRaw === '片' && Number.isFinite(totalUnits) && totalUnits > 1) {
+      return buildPerUnitResult(price, totalUnits, '片');
+    }
+    return null;
+  }
+
+  // 4) 洗衣膠囊、洗衣球 -> 每顆（若僅有克數拆不出顆數，不猜數量）
+  if (/洗衣膠囊|洗衣球|凝珠/.test(text)) {
+    if ((unitRaw === '顆' || unitRaw === '粒') && Number.isFinite(totalUnits) && totalUnits > 1) {
+      return buildPerUnitResult(price, totalUnits, '顆');
+    }
+    return null;
+  }
+
+  // 5) 保健與小家電（非護膚液膏類）：膠囊每顆；粉末若無明確克數不顯示
+  if (product.category === '保健與小家電' && !/護手霜|乳液|洗髮|沐浴|精華/.test(text)) {
+    if (
+      (unitRaw === '顆' || unitRaw === '粒') &&
+      Number.isFinite(totalUnits) &&
+      totalUnits > 1 &&
+      /膠囊|魚油|葉黃素|益生菌|錠/.test(text)
+    ) {
+      return buildPerUnitResult(price, totalUnits, '顆');
+    }
+    if ((lowerUnit === '克' || lowerUnit === '公克' || lowerUnit === 'g') && totalUnits > 0) {
+      return buildPer100Result(price, totalUnits, 'g');
+    }
+    return null;
+  }
+
+  // 6) 液體飲品（氣泡水、奶茶等，不含茶包／濾掛） -> 每100ml
+  if (/氣泡水|奶茶|紅茶|綠茶|飲料|果汁/.test(text) && !/茶葉|茶包|濾掛/.test(text)) {
+    const ml =
+      (lowerUnit === '毫升' || lowerUnit === 'ml') && Number.isFinite(totalUnits) && totalUnits > 0
+        ? totalUnits
+        : extractExplicitTotalMeasure(`${name} ${spec}`, 'ml');
+    if (ml && ml > 0) {
+      return buildPer100Result(price, ml, 'ml');
+    }
+    return null;
+  }
+
+  // 7) 食物、粉末、堅果、咖啡豆 -> 每100g（沒有明確克數就不顯示，不猜重量）
+  if (
+    product.category === '零食團購' ||
+    /米餅|餅乾|洋芋片|泡芙|堅果|咖啡豆|巧克力|糖果|棒棒糖/.test(text)
+  ) {
+    const grams =
+      (lowerUnit === '克' || lowerUnit === '公克' || lowerUnit === 'g') &&
+      Number.isFinite(totalUnits) &&
+      totalUnits > 0
+        ? totalUnits
+        : extractExplicitTotalMeasure(`${name} ${spec}`, 'g');
+    if (grams && grams > 0) {
+      return buildPer100Result(price, grams, 'g');
+    }
+    return null;
+  }
+
+  // 8) 暖暖包 -> 統一每片
+  if (/暖暖包/.test(text)) {
+    if ((unitRaw === '片' || unitRaw === '包') && Number.isFinite(totalUnits) && totalUnits > 1) {
+      return buildPerUnitResult(price, totalUnits, '片');
+    }
+    return null;
+  }
+
+  // 9) 面膜、唇膜片、棉片、蒸氣眼罩、菜瓜布 -> 每片（若是罐裝克數唇膜則走下方克數規則）
+  if (/面膜|唇膜|棉片|蒸氣眼罩|菜瓜布/.test(text) && unitRaw === '片') {
+    if (Number.isFinite(totalUnits) && totalUnits > 1) {
+      return buildPerUnitResult(price, totalUnits, '片');
+    }
+    return null;
+  }
+
+  // 10) 液體與日用／美妝洗護保養：ml 統一每100ml、g 統一每100g
+  if ((lowerUnit === '毫升' || lowerUnit === 'ml') && Number.isFinite(totalUnits) && totalUnits > 0) {
+    return buildPer100Result(price, totalUnits, 'ml');
+  }
+  if (
+    (lowerUnit === '克' || lowerUnit === '公克' || lowerUnit === 'g') &&
+    Number.isFinite(totalUnits) &&
+    totalUnits > 0
+  ) {
+    return buildPer100Result(price, totalUnits, 'g');
+  }
+
+  // 11) 其他明確可拆算之日用耗材
+  if (/濾芯|濾心/.test(text) && unitRaw === '顆' && Number.isFinite(totalUnits) && totalUnits > 1) {
+    return buildPerUnitResult(price, totalUnits, '顆');
+  }
+  if (/保鮮膜/.test(text) && unitRaw === '公尺' && Number.isFinite(totalUnits) && totalUnits > 1) {
+    return buildPerUnitResult(price, totalUnits, '公尺');
+  }
+  if (/濾水網/.test(text) && (unitRaw === '枚' || unitRaw === '個') && Number.isFinite(totalUnits) && totalUnits > 1) {
+    return buildPerUnitResult(price, totalUnits, '枚');
+  }
+  if (/抹布/.test(text) && unitRaw === '條' && Number.isFinite(totalUnits) && totalUnits > 1) {
+    return buildPerUnitResult(price, totalUnits, '條');
   }
 
   return null;
+}
+
+/**
+ * 拆分卡片主品名與獨立規格／口味行：
+ * - 品名最多兩行且不重複已拆進 spec 的尾端規格／口味文字
+ * - 規格完整顯示不以省略號截斷
+ */
+export function splitCardTitleAndSpec(
+  product: Pick<Product, 'brand' | 'name' | 'spec'>,
+): CardTitleSpec {
+  const brandTrim = (product.brand || '').trim();
+  const nameTrim = (product.name || '').trim();
+  const skipBrandPrefix =
+    !brandTrim ||
+    brandTrim === '未標示' ||
+    brandTrim === '無名' ||
+    brandTrim === '無品牌' ||
+    brandTrim === '綜合品牌' ||
+    nameTrim.toLowerCase().startsWith(brandTrim.toLowerCase()) ||
+    (brandTrim.toLowerCase() === 'philips' && nameTrim.startsWith('飛利浦')) ||
+    (brandTrim.toLowerCase() === 'polywell' && nameTrim.startsWith('寶利威爾'));
+
+  const displayTitle = skipBrandPrefix ? nameTrim : `${brandTrim} ${nameTrim}`;
+  const explicitSpec = (product.spec || '').trim();
+
+  const parenMatch = displayTitle.match(/\s*[（(]([^()（）]+)[）)]\s*$/);
+  const specText = explicitSpec || (parenMatch ? parenMatch[1].trim() : '');
+
+  let titleMain = displayTitle;
+  if (specText) {
+    if (parenMatch) {
+      const stripped = displayTitle.slice(0, parenMatch.index).trim();
+      if (stripped.length >= 2) {
+        titleMain = stripped;
+      }
+    }
+
+    const normSpecCompact = specText
+      .normalize('NFKC')
+      .replace(/[xX*]/g, '×')
+      .replace(/\s+/g, '')
+      .toLowerCase();
+
+    // 1) 若品名尾端連續詞組正好就是 spec 開頭內容（如「L號 9-14kg」「室內晾衣型」「585ml」），一併從主品名移出避免重複
+    const titleTokens = titleMain.split(/\s+/);
+    let cutIdx = titleTokens.length;
+    for (let i = 1; i < titleTokens.length; i += 1) {
+      const prefixCandidate = titleTokens.slice(0, i).join(' ').trim();
+      if (prefixCandidate.length < 3) continue;
+      const suffixCompact = titleTokens
+        .slice(i)
+        .join('')
+        .normalize('NFKC')
+        .replace(/[xX*]/g, '×')
+        .replace(/\s+/g, '')
+        .toLowerCase();
+      if (suffixCompact.length >= 1 && normSpecCompact.startsWith(suffixCompact)) {
+        cutIdx = i;
+        break;
+      }
+    }
+    if (cutIdx < titleTokens.length) {
+      titleMain = titleTokens.slice(0, cutIdx).join(' ').trim();
+    }
+
+    // 2) 再處理尾端重複的箱購數量詞（如「80抽×20包箱購」「30包入盒裝」「110抽箱購」）
+    const afterTokens = titleMain.split(/\s+/);
+    while (afterTokens.length >= 2) {
+      const lastTok = afterTokens[afterTokens.length - 1];
+      const normTok = lastTok
+        .normalize('NFKC')
+        .replace(/[xX*]/g, '×')
+        .replace(/(?:箱購|入盒裝|裝)$/, '')
+        .toLowerCase();
+      if (
+        /\d/.test(normTok) &&
+        normTok.length >= 3 &&
+        normSpecCompact.includes(normTok) &&
+        afterTokens.slice(0, -1).join(' ').length >= 3
+      ) {
+        afterTokens.pop();
+      } else {
+        break;
+      }
+    }
+    titleMain = afterTokens.join(' ').trim() || displayTitle;
+  }
+
+  return {
+    displayTitle,
+    titleMain,
+    specText,
+  };
+}
+
+/**
+ * 將 Asia/Taipei 時間字串（YYYY-MM-DD HH:mm）格式化為卡片精簡查價時間（MM/DD HH:mm）。
+ * 若商品本身無查價時間，改用本站最後更新時間，絕不自行編造時間。
+ */
+export function formatCardCheckedAt(
+  checkedAt: string | undefined,
+  siteLastUpdated: string,
+): string {
+  const tryFormat = (raw: string | undefined): string => {
+    if (!raw) return '';
+    const match = raw
+      .trim()
+      .match(/^(\d{4})[-/](\d{2})[-/](\d{2})[T\s](\d{2}):(\d{2})/);
+    if (!match) return '';
+    return `${match[2]}/${match[3]} ${match[4]}:${match[5]}`;
+  };
+  return tryFormat(checkedAt) || tryFormat(siteLastUpdated) || '';
+}
+
+/**
+ * 格式化他網查價日期為 MM/DD（如 12/12）；未知則回傳空字串。
+ */
+export function formatShortMonthDay(raw: string | undefined): string {
+  if (!raw) return '';
+  const match = raw.trim().match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
+  if (!match) return '';
+  return `${match[2]}/${match[3]}`;
+}
+
+/**
+ * 組合他網約價與來源說明：
+ * - 已知平台（momo / 蝦皮）：「momo約 $1,560（momo官方旗艦，12/12查）」
+ * - 賣家或查價日未知時不顯示該欄、不補空括號
+ * - 平台未知時維持「他網約 $1,560」，絕不猜測 momo 或 蝦皮
+ */
+export function formatOtherSourcePrice(
+  product: Pick<
+    ProductWithMetrics,
+    'resolvedRegularPrice' | 'other_source_platform' | 'other_source_seller' | 'other_checked_at'
+  >,
+): OtherSourcePriceDisplay | null {
+  if (product.resolvedRegularPrice === null) return null;
+
+  const rawPlatform = (product.other_source_platform || '').trim();
+  const platform = rawPlatform === 'momo' || rawPlatform === '蝦皮' ? rawPlatform : '';
+  const seller = (product.other_source_seller || '').trim();
+  const checkedDate = formatShortMonthDay(product.other_checked_at);
+
+  const regularText = formatCurrency(product.resolvedRegularPrice);
+  const priceText = `${platform || '他網'}約 $${regularText}`;
+
+  const noteParts: string[] = [];
+  if (seller) noteParts.push(seller);
+  if (checkedDate) noteParts.push(`${checkedDate}查`);
+  const sourceNote = noteParts.length > 0 ? `（${noteParts.join('，')}）` : '';
+
+  return {
+    priceText,
+    sourceNote,
+    fullText: `${priceText}${sourceNote}`,
+  };
 }
 
 export function resolveRegularPrice(product: Product): number | null {
@@ -367,8 +696,8 @@ export function computeProductMetrics(product: Product, sourceIndex = 0): Produc
     hasActivePromo,
     priceDropAmount,
     parsedUnit: parseCardUnitPrice(product),
-    updatedDateIso: extractDateIso(product.updated_at),
-    updatedTimestampNum: extractTimestampNum(product.updated_at),
+    updatedDateIso: extractDateIso(product.updated_at || product.checked_at),
+    updatedTimestampNum: extractTimestampNum(product.checked_at || product.updated_at),
     sourceIndex,
   };
 }
@@ -446,9 +775,8 @@ export function getLatestDataInfo(products: ProductWithMetrics[]): LatestDataInf
     if (dateIso && dateIso > latestDateIso) {
       latestDateIso = dateIso;
     }
-    const fullMatch = (item.updated_at || '')
-      .trim()
-      .match(/^(\d{4})[-/](\d{2})[-/](\d{2})[T\s](\d{2}):(\d{2})/);
+    const candidateRaw = (item.checked_at || item.updated_at || '').trim();
+    const fullMatch = candidateRaw.match(/^(\d{4})[-/](\d{2})[-/](\d{2})[T\s](\d{2}):(\d{2})/);
     if (fullMatch) {
       const candidate = `${fullMatch[1]}-${fullMatch[2]}-${fullMatch[3]} ${fullMatch[4]}:${fullMatch[5]}`;
       if (candidate > latestFullTime) {

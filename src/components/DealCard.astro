@@ -1,14 +1,18 @@
 ---
 import ProductThumb from './ProductThumb.astro';
 import {
+  formatCardCheckedAt,
+  formatCardUnitPrice,
   formatCurrency,
-  formatUnitPrice,
+  formatOtherSourcePrice,
+  splitCardTitleAndSpec,
   type ProductWithMetrics,
 } from '../lib/pricing';
 
 interface Props {
   product: ProductWithMetrics;
   isTodayNew: boolean;
+  siteLastUpdated: string;
   placement: 'home_top5' | 'home_card';
   eager?: boolean;
   dataAttrs?: Record<string, string | number>;
@@ -18,40 +22,22 @@ interface Props {
 const {
   product,
   isTodayNew,
+  siteLastUpdated,
   placement,
   eager = false,
   dataAttrs = {},
   extraClass = '',
 } = Astro.props;
 
-const brandTrim = (product.brand || '').trim();
-const nameTrim = (product.name || '').trim();
-const skipBrandPrefix =
-  !brandTrim ||
-  brandTrim === '未標示' ||
-  brandTrim === '無名' ||
-  brandTrim === '綜合品牌' ||
-  nameTrim.toLowerCase().startsWith(brandTrim.toLowerCase()) ||
-  (brandTrim.toLowerCase() === 'philips' && nameTrim.startsWith('飛利浦')) ||
-  (brandTrim.toLowerCase() === 'polywell' && nameTrim.startsWith('寶利威爾'));
-
-const displayTitle = skipBrandPrefix ? nameTrim : `${brandTrim} ${nameTrim}`;
-
-// 自動拆出商品名稱尾端括號內的規格（支援半形與全形括號）
-const specMatch = displayTitle.match(/\s*[（(]([^()（）]+)[）)]\s*$/);
-const candidateTitle = specMatch ? displayTitle.slice(0, specMatch.index).trim() : displayTitle;
-const titleMain = candidateTitle || displayTitle;
-const specText = candidateTitle && specMatch ? specMatch[1].trim() : '';
+const { displayTitle, titleMain, specText } = splitCardTitleAndSpec(product);
 
 const coupangText = formatCurrency(product.coupang_price);
-const regularText =
-  product.resolvedRegularPrice !== null
-    ? formatCurrency(product.resolvedRegularPrice)
-    : null;
+const otherPrice = formatOtherSourcePrice(product);
 const savingsRounded = Math.max(0, Math.round(product.savingsAmount));
 const savingsText =
   product.savingsAmount > 0 ? formatCurrency(product.savingsAmount) : null;
 const roundedSavePct = Math.round(product.savingsPercent);
+const checkedAtShort = formatCardCheckedAt(product.checked_at, siteLastUpdated);
 ---
 
 <a
@@ -66,7 +52,7 @@ const roundedSavePct = Math.round(product.savingsPercent);
   data-item-name={displayTitle}
   data-item-category={product.category}
   data-item-price={product.coupang_price}
-  data-item-unit-price={formatUnitPrice(product.unitPrice)}
+  data-item-unit-price={product.parsedUnit ? formatCardUnitPrice(product.parsedUnit.unitPrice) : ''}
   data-item-god-tier={product.isGodTier ? 'true' : 'false'}
   {...dataAttrs}
 >
@@ -114,16 +100,30 @@ const roundedSavePct = Math.round(product.savingsPercent);
         <span class="deal-price-coupang">
           <span class="deal-price-prefix">酷澎</span> ${coupangText}
         </span>
-        {regularText && (
-          <span class="deal-price-regular">他網約 ${regularText}</span>
+        {otherPrice && (
+          <>
+            <span class="deal-price-sep" aria-hidden="true">｜</span>
+            <span class="deal-price-other">
+              <span class="deal-price-regular">{otherPrice.priceText}</span>
+              {otherPrice.sourceNote && (
+                <span class="deal-price-source">{otherPrice.sourceNote}</span>
+              )}
+            </span>
+          </>
         )}
       </div>
     </div>
 
     {product.parsedUnit && (
       <div class="deal-unit-row tabular-nums">
-        <span class="deal-unit-pill">{product.parsedUnit.displayText}</span>
+        <span class="deal-unit-pill"><strong class="deal-unit-main">{product.parsedUnit.shortText}</strong><span class="deal-unit-formula">（{product.parsedUnit.formulaText}）</span></span>
       </div>
+    )}
+
+    {checkedAtShort && (
+      <p class="deal-checked-note tabular-nums">
+        最後核對：{checkedAtShort}，價格以賣場頁面為準
+      </p>
     )}
 
     <div class="deal-cta-wrap">

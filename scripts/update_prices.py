@@ -248,7 +248,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--touch-date",
         action="store_true",
-        help="即使價格無變動，也為成功比對到的商品刷新 updated_at 日期",
+        help="即使價格無變動，也為成功比對到的商品刷新 updated_at 與 checked_at",
+    )
+    parser.add_argument(
+        "--touch-checked-at",
+        action="store_true",
+        help="即使價格無變動，也為成功核對到的商品刷新 checked_at 時間（不更動 updated_at，避免誤標今日新增）",
     )
     parser.add_argument(
         "--refresh-images",
@@ -293,8 +298,10 @@ def main() -> int:
                 pool_cache[key] = []
         return pool_cache[key]
 
-    today_date = datetime.now(TAIPEI_TZ).date()
+    now_taipei = datetime.now(TAIPEI_TZ)
+    today_date = now_taipei.date()
     today_str = today_date.isoformat()
+    checked_at_str = now_taipei.strftime("%Y-%m-%d %H:%M")
     promo_3d_str = (today_date + timedelta(days=3)).isoformat()
     promo_1d_str = (today_date + timedelta(days=1)).isoformat()
     goldbox_pool = get_pool("goldbox", "goldbox")
@@ -358,6 +365,7 @@ def main() -> int:
             if match.product_image:
                 item["image_url"] = match.product_image
             item["updated_at"] = today_str
+            item["checked_at"] = checked_at_str
             item_updated = True
         else:
             expected_gold_tag = promo_label_override or "Goldbox 限時特賣"
@@ -381,8 +389,14 @@ def main() -> int:
                 print(f"🖼️  [{slug}] 同步更新商品圖片網址")
                 item["image_url"] = match.product_image
                 item_updated = True
-            if args.touch_date and item.get("updated_at") != today_str:
+            if args.touch_date and (
+                item.get("updated_at") != today_str or item.get("checked_at") != checked_at_str
+            ):
                 item["updated_at"] = today_str
+                item["checked_at"] = checked_at_str
+                item_updated = True
+            elif args.touch_checked_at and item.get("checked_at") != checked_at_str:
+                item["checked_at"] = checked_at_str
                 item_updated = True
             if not item_updated:
                 print(f"✅ [{slug}] 價格維持 NT${cur_price}")

@@ -19,6 +19,7 @@ import {
   formatProductSnapshotTime,
   formatUnitPrice,
   getAllProductsWithMetrics,
+  getLatestDataInfo,
   getRawProductsWithMetrics,
   getCalcPresets,
   getCategoryDisplayMode,
@@ -49,9 +50,10 @@ const regularUnitPriceFormatted = formatUnitPrice(product.regularUnitPrice);
 const godTierFormatted = formatUnitPrice(product.god_tier_unit_price);
 const savingsPercentFormatted = formatPercent(product.savingsPercent);
 const savingsAmountFormatted = formatCurrency(product.savingsAmount);
+const latestInfo = getLatestDataInfo(allProducts);
 const itemSnapshotTime = formatProductSnapshotTime(
-  product.updated_at,
-  getTaipeiSnapshotTimestamp(),
+  product.checked_at || product.updated_at,
+  latestInfo.updatedAtDisplay.replace(/-/g, '/') || getTaipeiSnapshotTimestamp(),
 );
 
 const fallbackSeoTitle =
@@ -375,7 +377,7 @@ const safeFaqJsonLd = sanitizeJsonLd(faqJsonLd);
               <span class="regular-price-strike">NT$ {formatCurrency(product.regular_price)}</span>
             </li>
             <li>
-              <span>最新價格快照</span>
+              <span>最後核對時間</span>
               <span class="tabular-nums">{itemSnapshotTime}</span>
             </li>
           </ul>

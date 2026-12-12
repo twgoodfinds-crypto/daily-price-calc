@@ -102,7 +102,7 @@ const HOT_KEYWORDS = ['衛生紙', '洗衣球', '尿布', '濕紙巾', '咖啡',
 
 const pageTitle = '酷澎精選比價表｜日用・母嬰・零食・韓妝・保健單價試算';
 const pageDescription =
-  '每天 12:00 更新酷澎比價清單！自動幫你算好每抽、每片、每顆、每包單價與現省金額，手機一滑快速找到最低價直接買。';
+  '每日 4 次自動核對酷澎最新價格（大促檔期加開 21:00）！自動幫你算好每抽、每片、每顆、每包單價與現省金額，手機一滑快速找到最低價直接買。';
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription} canonicalPath="/" isHome={true}>
@@ -116,7 +116,7 @@ const pageDescription =
         {SITE_CONFIG.dailyUpdateSchedule}｜已幫你算好每抽、每片、每顆多少錢
       </p>
       <p class="trust-line trust-line--meta tabular-nums">
-        更新於 {latestInfo.updatedAtDisplay}｜共 <strong>{latestInfo.totalCount}</strong> 款
+        最後核對：{latestInfo.updatedAtDisplay}｜共 <strong>{latestInfo.totalCount}</strong> 款
       </p>
       <p class="trust-line trust-line--note">
         省 % 係對比蝦皮／momo 同規格參考價，價格與庫存以賣場頁面為準。本站含分潤連結，透過連結購買價格不變，站長會取得佣金。
@@ -153,6 +153,7 @@ const pageDescription =
             <DealCard
               product={item}
               isTodayNew={item.updatedDateIso === latestInfo.latestDateIso}
+              siteLastUpdated={latestInfo.updatedAtDisplay}
               placement="home_top5"
               eager={idx < 3}
               extraClass="deal-card--top"
@@ -291,11 +292,12 @@ const pageDescription =
           const isNew = item.updatedDateIso === latestInfo.latestDateIso;
           const subGroup = getPeerSubGroup(item);
           const subLabel = SUBGROUP_LABELS[subGroup] || subGroup;
-          const searchText = `${item.brand} ${item.name} ${item.category} ${subLabel} ${item.best_for ?? ''}`.toLowerCase();
+          const searchText = `${item.brand} ${item.name} ${item.spec ?? ''} ${item.category} ${subLabel} ${item.best_for ?? ''}`.toLowerCase();
           return (
             <DealCard
               product={item}
               isTodayNew={isNew}
+              siteLastUpdated={latestInfo.updatedAtDisplay}
               placement="home_card"
               eager={idx < 4}
               extraClass="js-catalog-card"
