@@ -19,6 +19,7 @@ __pycache__/
 venv/
 scripts/.url_map.json
 scripts/coupang_feed.json
+scripts/.sync.lock
 
 # OS
 .DS_Store

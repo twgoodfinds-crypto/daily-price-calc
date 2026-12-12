@@ -31,6 +31,11 @@ DEFAULT_URLS_FILE = Path(__file__).resolve().parent / "urls.txt"
 PRODUCTS_JSON_PATH = PROJECT_ROOT / "src" / "data" / "products.json"
 URL_MAP_PATH = Path(__file__).resolve().parent / ".url_map.json"
 
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+import git_safe_sync  # noqa: E402
+
 ALLOWED_CATEGORIES = (
     "生活日用",
     "母嬰用品",
@@ -651,12 +656,17 @@ def normalize_parsed_product(
         )
 
     seo_dict = normalize_seo_payload(parsed.seo)
+    taipei_now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+    checked_at_str = taipei_now.strftime("%Y-%m-%d %H:%M")
+    spec_match = re.search(r"\s*[（(]([^()（）]+)[）)]\s*$", clean_name)
+    extracted_spec = spec_match.group(1).strip() if spec_match else ""
 
     return {
         "slug": slug,
         "category": category,
         "brand": clean_brand,
         "name": clean_name,
+        "spec": extracted_spec,
         "unit_name": parsed.unit_name.strip(),
         "pack_count": pack_count,
         "units_per_pack": units_per_pack,
@@ -674,6 +684,10 @@ def normalize_parsed_product(
         "editor_note": editor_note,
         "seo": seo_dict,
         "updated_at": today_str,
+        "checked_at": checked_at_str,
+        "other_source_platform": "",
+        "other_source_seller": "",
+        "other_checked_at": "",
     }
 
 
@@ -997,6 +1011,14 @@ def upsert_product(
             merged = {**new_item, "slug": preserved_slug}
             if not merged.get("image_url") and existing.get("image_url"):
                 merged["image_url"] = existing["image_url"]
+            for keep_key in (
+                "spec",
+                "other_source_platform",
+                "other_source_seller",
+                "other_checked_at",
+            ):
+                if not merged.get(keep_key) and existing.get(keep_key):
+                    merged[keep_key] = existing[keep_key]
             updated[idx] = merged
             return updated, "updated"
 
@@ -1053,8 +1075,9 @@ def sync_and_deploy(
     auto_git: bool = False,
     ask_git: bool = False,
     commit_message: str | None = None,
+    already_locked: bool = False,
 ) -> int:
-    """驗證 Astro 建置（npm run build），並可選擇執行 git add / commit / push。"""
+    """驗證 Astro 建置（npm run build），並透過 git_safe_sync 安全合併、提交與推送。"""
     npm_bin = _resolve_cli_tool("npm")
     git_bin = _resolve_cli_tool("git")
     cmd_env = _build_tool_env(npm_bin, git_bin)
@@ -1078,43 +1101,19 @@ def sync_and_deploy(
     if not should_git:
         return 0
 
-    if not git_bin:
-        print("❌ 找不到 git 指令，無法自動提交與推送。")
-        return 1
-
-    status_proc = subprocess.run(
-        [git_bin, "status", "--porcelain", "--", "src/data/products.json", "scripts/urls.txt"],
-        cwd=project_root,
-        env=cmd_env,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
-    if status_proc.returncode != 0:
-        print(f"❌ 無法讀取 Git 狀態（請確認是否已 git init）：{status_proc.stderr.strip()}")
-        return 1
-    if not status_proc.stdout.strip():
-        print("ℹ️  src/data/products.json 與 scripts/urls.txt 沒有變更，無需 commit / push。")
-        return 0
-
     today_str = dt.date.today().isoformat()
     msg = commit_message or f"chore(data): update daily product prices ({today_str})"
-
-    for cmd in (
-        [git_bin, "add", "src/data/products.json", "scripts/urls.txt"],
-        [git_bin, "commit", "-m", msg],
-        [git_bin, "push"],
-    ):
-        print(f"🚀 執行：{' '.join(cmd)}")
-        proc = subprocess.run(cmd, cwd=project_root, env=cmd_env, check=False)
-        if proc.returncode != 0:
-            print(f"❌ 指令失敗：{' '.join(cmd)}")
-            return proc.returncode
-
-    print("🎉 已成功推送至遠端倉庫！")
-    return 0
+    return git_safe_sync.safe_sync_and_push(
+        project_root,
+        files=git_safe_sync.DEFAULT_MANAGED_FILES,
+        commit_message=msg,
+        prefer_local_prices=False,
+        build_on_merge=True,
+        build_always_on_products_change=False,
+        wait_lock_seconds=60.0,
+        already_locked=already_locked,
+        owner="add_products",
+    )
 
 
 def _is_truthy(value: str | None) -> bool:
@@ -1311,22 +1310,24 @@ def main() -> int:
             return 1
 
     if args.backfill_seo:
-        updated_count, _skipped, failed_count = backfill_seo_for_products(
-            client,
-            products_path=PRODUCTS_JSON_PATH,
-            model_name=args.model,
-        )
-        if failed_count > 0 and updated_count == 0:
-            return 1
-        if args.deploy or args.sync:
-            return sync_and_deploy(
-                PROJECT_ROOT,
-                run_build=True,
-                auto_git=args.deploy,
-                ask_git=args.sync and not args.deploy,
-                commit_msg=args.commit_msg,
+        with git_safe_sync.repo_sync_lock(PROJECT_ROOT, owner="add_products_seo", wait_seconds=60.0):
+            updated_count, _skipped, failed_count = backfill_seo_for_products(
+                client,
+                products_path=PRODUCTS_JSON_PATH,
+                model_name=args.model,
             )
-        return 0
+            if failed_count > 0 and updated_count == 0:
+                return 1
+            if args.deploy or args.sync:
+                return sync_and_deploy(
+                    PROJECT_ROOT,
+                    run_build=True,
+                    auto_git=args.deploy,
+                    ask_git=args.sync and not args.deploy,
+                    commit_message=args.commit_msg,
+                    already_locked=True,
+                )
+            return 0
 
     try:
         if args.from_json:
@@ -1346,112 +1347,117 @@ def main() -> int:
 
     today_str = dt.date.today().isoformat()
 
-    products: list[dict[str, Any]] = load_json_file(PRODUCTS_JSON_PATH, [])
-    url_map: dict[str, str] = load_json_file(URL_MAP_PATH, {})
+    with git_safe_sync.repo_sync_lock(PROJECT_ROOT, owner="add_products", wait_seconds=60.0):
+        products: list[dict[str, Any]] = load_json_file(PRODUCTS_JSON_PATH, [])
+        url_map: dict[str, str] = load_json_file(URL_MAP_PATH, {})
 
-    processed_count = 0
-    skipped_count = 0
-    failed_count = 0
-    active_model: str | None = args.model
+        processed_count = 0
+        skipped_count = 0
+        failed_count = 0
+        active_model: str | None = args.model
 
-    for idx, feed_item in enumerate(feed_items, start=1):
-        entry = feed_item.entry
-        print(f"\n[{idx}/{len(feed_items)}] 處理中：{entry.product_url}")
-        existing = find_existing_product(entry, products, url_map)
-        if existing is None and feed_item.product_id:
-            mapped_by_id = url_map.get(f"pid:{feed_item.product_id}")
-            if mapped_by_id:
-                existing = next((p for p in products if p.get("slug") == mapped_by_id), None)
-        matched_slug = str(existing["slug"]) if existing else None
+        for idx, feed_item in enumerate(feed_items, start=1):
+            entry = feed_item.entry
+            print(f"\n[{idx}/{len(feed_items)}] 處理中：{entry.product_url}")
+            existing = find_existing_product(entry, products, url_map)
+            if existing is None and feed_item.product_id:
+                mapped_by_id = url_map.get(f"pid:{feed_item.product_id}")
+                if mapped_by_id:
+                    existing = next((p for p in products if p.get("slug") == mapped_by_id), None)
+            matched_slug = str(existing["slug"]) if existing else None
 
-        if existing and existing.get("updated_at") == today_str and not args.force:
-            print(f"⏭️  已收錄且今日（{today_str}）已更新過，略過：{matched_slug}")
-            skipped_count += 1
-            continue
+            if existing and existing.get("updated_at") == today_str and not args.force:
+                print(f"⏭️  已收錄且今日（{today_str}）已更新過，略過：{matched_slug}")
+                skipped_count += 1
+                continue
 
-        raw_text: str | None = feed_item.raw_text or None
-        if not raw_text:
-            if args.manual:
-                raw_text = prompt_manual_paste(entry.product_url, "已啟用 --manual 手動輸入模式")
-            else:
-                scrape = fetch_page_with_playwright(
-                    entry.product_url,
-                    headless=not args.headed,
-                    timeout_ms=args.timeout * 1000,
-                )
-                if scrape.success:
-                    raw_text = scrape.raw_text
-                    print("🌐 Playwright 成功擷取頁面文字。")
+            raw_text: str | None = feed_item.raw_text or None
+            if not raw_text:
+                if args.manual:
+                    raw_text = prompt_manual_paste(entry.product_url, "已啟用 --manual 手動輸入模式")
                 else:
-                    raw_text = prompt_manual_paste(entry.product_url, scrape.error)
-
-        if not raw_text:
-            print("⏭️  已略過此商品。")
-            skipped_count += 1
-            continue
-
-        try:
-            target_label = active_model or resolve_gemini_model_candidates()[0]
-            print(f"🤖 正在透過 Gemini ({target_label}) 拆解規格與換算神價門檻...")
-            parsed_result = parse_product_with_gemini(
-                raw_text,
-                entry,
-                client,
-                today_str,
-                model_name=active_model,
-                return_used_model=True,
-            )
-            parsed_item, used_model = parsed_result  # type: ignore[misc]
-            active_model = used_model
-            if feed_item.image_url:
-                parsed_item["image_url"] = feed_item.image_url
-            if feed_item.coupang_price and parsed_item["coupang_price"] != feed_item.coupang_price:
-                parsed_item["coupang_price"] = feed_item.coupang_price
-                if parsed_item["regular_price"] <= parsed_item["coupang_price"]:
-                    parsed_item["regular_price"] = max(
-                        parsed_item["coupang_price"] + 1,
-                        int(round(parsed_item["coupang_price"] * 1.25)),
+                    scrape = fetch_page_with_playwright(
+                        entry.product_url,
+                        headless=not args.headed,
+                        timeout_ms=args.timeout * 1000,
                     )
-        except Exception as exc:  # noqa: BLE001
-            print(f"❌ Gemini 解析失敗：{exc}")
-            failed_count += 1
-            continue
+                    if scrape.success:
+                        raw_text = scrape.raw_text
+                        print("🌐 Playwright 成功擷取頁面文字。")
+                    else:
+                        raw_text = prompt_manual_paste(entry.product_url, scrape.error)
 
-        products, action = upsert_product(products, parsed_item, matched_slug=matched_slug)
-        final_slug = parsed_item["slug"] if action == "added" else (matched_slug or parsed_item["slug"])
+            if not raw_text:
+                print("⏭️  已略過此商品。")
+                skipped_count += 1
+                continue
 
-        url_map[normalize_url(entry.product_url)] = final_slug
-        url_map[normalize_url(entry.affiliate_url)] = final_slug
-        if feed_item.product_id:
-            url_map[f"pid:{feed_item.product_id}"] = final_slug
+            try:
+                target_label = active_model or resolve_gemini_model_candidates()[0]
+                print(f"🤖 正在透過 Gemini ({target_label}) 拆解規格與換算神價門檻...")
+                parsed_result = parse_product_with_gemini(
+                    raw_text,
+                    entry,
+                    client,
+                    today_str,
+                    model_name=active_model,
+                    return_used_model=True,
+                )
+                parsed_item, used_model = parsed_result  # type: ignore[misc]
+                active_model = used_model
+                if feed_item.image_url:
+                    parsed_item["image_url"] = feed_item.image_url
+                if feed_item.coupang_price and parsed_item["coupang_price"] != feed_item.coupang_price:
+                    parsed_item["coupang_price"] = feed_item.coupang_price
+                    if parsed_item["regular_price"] <= parsed_item["coupang_price"]:
+                        parsed_item["regular_price"] = max(
+                            parsed_item["coupang_price"] + 1,
+                            int(round(parsed_item["coupang_price"] * 1.25)),
+                        )
+            except Exception as exc:  # noqa: BLE001
+                print(f"❌ Gemini 解析失敗：{exc}")
+                failed_count += 1
+                continue
 
-        save_json_atomic(PRODUCTS_JSON_PATH, products)
-        save_json_atomic(URL_MAP_PATH, url_map)
+            # Re-read latest products.json from disk right before upsert to prevent stale overwrites.
+            products = load_json_file(PRODUCTS_JSON_PATH, products)
+            url_map = load_json_file(URL_MAP_PATH, url_map)
+            products, action = upsert_product(products, parsed_item, matched_slug=matched_slug)
+            final_slug = parsed_item["slug"] if action == "added" else (matched_slug or parsed_item["slug"])
 
-        unit_price = parsed_item["coupang_price"] / parsed_item["total_units"]
-        action_label = "更新" if action == "updated" else "新增"
+            url_map[normalize_url(entry.product_url)] = final_slug
+            url_map[normalize_url(entry.affiliate_url)] = final_slug
+            if feed_item.product_id:
+                url_map[f"pid:{feed_item.product_id}"] = final_slug
+
+            save_json_atomic(PRODUCTS_JSON_PATH, products)
+            save_json_atomic(URL_MAP_PATH, url_map)
+
+            unit_price = parsed_item["coupang_price"] / parsed_item["total_units"]
+            action_label = "更新" if action == "updated" else "新增"
+            print(
+                f"✅ 已{action_label} [{final_slug}] {parsed_item['brand']} {parsed_item['name']} | "
+                f"NT${parsed_item['coupang_price']} / {parsed_item['total_units']}{parsed_item['unit_name']} "
+                f"(單價 {unit_price:.4f})"
+            )
+            processed_count += 1
+
         print(
-            f"✅ 已{action_label} [{final_slug}] {parsed_item['brand']} {parsed_item['name']} | "
-            f"NT${parsed_item['coupang_price']} / {parsed_item['total_units']}{parsed_item['unit_name']} "
-            f"(單價 {unit_price:.4f})"
-        )
-        processed_count += 1
-
-    print(
-        f"\n📊 本次完成：成功寫入 {processed_count} 筆，略過 {skipped_count} 筆，失敗 {failed_count} 筆。"
-        f"目前資料庫共 {len(products)} 筆商品。"
-    )
-
-    if args.deploy or args.sync:
-        return sync_and_deploy(
-            PROJECT_ROOT,
-            run_build=True,
-            auto_git=args.deploy,
-            ask_git=args.sync and not args.deploy,
-            commit_message=args.commit_msg,
+            f"\n📊 本次完成：成功寫入 {processed_count} 筆，略過 {skipped_count} 筆，失敗 {failed_count} 筆。"
+            f"目前資料庫共 {len(products)} 筆商品。"
         )
 
-    return 1 if failed_count > 0 and processed_count == 0 else 0
+        if args.deploy or args.sync:
+            return sync_and_deploy(
+                PROJECT_ROOT,
+                run_build=True,
+                auto_git=args.deploy,
+                ask_git=args.sync and not args.deploy,
+                commit_message=args.commit_msg,
+                already_locked=True,
+            )
+
+        return 1 if failed_count > 0 and processed_count == 0 else 0
 
 
 if __name__ == "__main__":

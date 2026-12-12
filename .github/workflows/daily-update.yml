@@ -14,6 +14,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: daily-price-sync
+  cancel-in-progress: false
+
 jobs:
   update-prices:
     runs-on: ubuntu-latest
@@ -21,6 +25,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 20
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -72,6 +78,9 @@ jobs:
           TODAY=$(TZ=Asia/Taipei date +%Y-%m-%d)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/products.json
-          git commit -m "chore(prices): update Coupang daily prices (${TODAY})"
-          git push
+          python scripts/git_safe_sync.py \
+            --files src/data/products.json \
+            --prefer-local-prices \
+            --build-on-merge \
+            --retries 3 \
+            --commit-msg "chore(prices): update Coupang daily prices (${TODAY})"
