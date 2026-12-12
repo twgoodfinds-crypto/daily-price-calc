@@ -153,7 +153,6 @@ const pageDescription =
             <DealCard
               product={item}
               isTodayNew={item.updatedDateIso === latestInfo.latestDateIso}
-              siteLastUpdated={latestInfo.updatedAtDisplay}
               placement="home_top5"
               eager={idx < 3}
               extraClass="deal-card--top"
@@ -297,7 +296,6 @@ const pageDescription =
             <DealCard
               product={item}
               isTodayNew={isNew}
-              siteLastUpdated={latestInfo.updatedAtDisplay}
               placement="home_card"
               eager={idx < 4}
               extraClass="js-catalog-card"

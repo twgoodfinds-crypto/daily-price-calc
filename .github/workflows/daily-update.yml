@@ -13,6 +13,10 @@ on:
         description: '大檔活動標籤（選填，例如：黑五特價、雙12特價；留空則自動判斷）'
         required: false
         default: ''
+      search_batch_size:
+        description: '分批輪詢補搜上限（選填，預設 40；加大可加速掃描冷門品）'
+        required: false
+        default: '40'
 
 permissions:
   contents: write
@@ -41,26 +45,32 @@ jobs:
           COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
           COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
           COUPANG_PROMO_LABEL: ${{ inputs.promo_label || '' }}
-        run: python scripts/update_prices.py --touch-checked-at
+          SEARCH_BATCH_SIZE: ${{ inputs.search_batch_size || '40' }}
+        run: python scripts/update_prices.py --touch-checked-at --search-batch-size "$SEARCH_BATCH_SIZE"
 
       - name: Check for price updates
         id: changes
         run: |
           if [ -n "$(git status --porcelain -- src/data/products.json)" ]; then
+            echo "products_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "products_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$(git status --porcelain -- src/data/products.json scripts/price_health.json)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Set up Node.js
-        if: steps.changes.outputs.changed == 'true'
+        if: steps.changes.outputs.products_changed == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies and verify Astro build
-        if: steps.changes.outputs.changed == 'true'
+        if: steps.changes.outputs.products_changed == 'true'
         env:
           PUBLIC_GA_MEASUREMENT_ID: ${{ secrets.PUBLIC_GA_MEASUREMENT_ID }}
           PUBLIC_CF_ANALYTICS_TOKEN: ${{ secrets.PUBLIC_CF_ANALYTICS_TOKEN }}
@@ -82,7 +92,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python scripts/git_safe_sync.py \
-            --files src/data/products.json \
+            --files src/data/products.json scripts/price_health.json \
             --prefer-local-prices \
             --build-on-merge \
             --retries 3 \

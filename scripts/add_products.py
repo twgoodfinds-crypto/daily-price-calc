@@ -1013,6 +1013,7 @@ def upsert_product(
                 merged["image_url"] = existing["image_url"]
             for keep_key in (
                 "spec",
+                "coupang_product_id",
                 "other_source_platform",
                 "other_source_seller",
                 "other_checked_at",
@@ -1405,6 +1406,13 @@ def main() -> int:
                 )
                 parsed_item, used_model = parsed_result  # type: ignore[misc]
                 active_model = used_model
+                resolved_pid = (feed_item.product_id or "").strip()
+                if not resolved_pid:
+                    pid_match = re.search(r"/products/(\d+)", entry.product_url)
+                    if pid_match:
+                        resolved_pid = pid_match.group(1)
+                if resolved_pid:
+                    parsed_item["coupang_product_id"] = resolved_pid
                 if feed_item.image_url:
                     parsed_item["image_url"] = feed_item.image_url
                 if feed_item.coupang_price and parsed_item["coupang_price"] != feed_item.coupang_price:
@@ -1427,8 +1435,9 @@ def main() -> int:
 
             url_map[normalize_url(entry.product_url)] = final_slug
             url_map[normalize_url(entry.affiliate_url)] = final_slug
-            if feed_item.product_id:
-                url_map[f"pid:{feed_item.product_id}"] = final_slug
+            saved_pid = str(parsed_item.get("coupang_product_id") or feed_item.product_id or "").strip()
+            if saved_pid:
+                url_map[f"pid:{saved_pid}"] = final_slug
 
             save_json_atomic(PRODUCTS_JSON_PATH, products)
             save_json_atomic(URL_MAP_PATH, url_map)

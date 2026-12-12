@@ -1,7 +1,6 @@
 ---
 import ProductThumb from './ProductThumb.astro';
 import {
-  formatCardCheckedAt,
   formatCardUnitPrice,
   formatCurrency,
   formatOtherSourcePrice,
@@ -12,7 +11,6 @@ import {
 interface Props {
   product: ProductWithMetrics;
   isTodayNew: boolean;
-  siteLastUpdated: string;
   placement: 'home_top5' | 'home_card';
   eager?: boolean;
   dataAttrs?: Record<string, string | number>;
@@ -22,7 +20,6 @@ interface Props {
 const {
   product,
   isTodayNew,
-  siteLastUpdated,
   placement,
   eager = false,
   dataAttrs = {},
@@ -37,7 +34,6 @@ const savingsRounded = Math.max(0, Math.round(product.savingsAmount));
 const savingsText =
   product.savingsAmount > 0 ? formatCurrency(product.savingsAmount) : null;
 const roundedSavePct = Math.round(product.savingsPercent);
-const checkedAtShort = formatCardCheckedAt(product.checked_at, siteLastUpdated);
 ---
 
 <a
@@ -118,12 +114,6 @@ const checkedAtShort = formatCardCheckedAt(product.checked_at, siteLastUpdated);
       <div class="deal-unit-row tabular-nums">
         <span class="deal-unit-pill"><strong class="deal-unit-main">{product.parsedUnit.shortText}</strong><span class="deal-unit-formula">（{product.parsedUnit.formulaText}）</span></span>
       </div>
-    )}
-
-    {checkedAtShort && (
-      <p class="deal-checked-note tabular-nums">
-        最後核對：{checkedAtShort}，價格以賣場頁面為準
-      </p>
     )}
 
     <div class="deal-cta-wrap">

@@ -29,8 +29,9 @@ TAIPEI_TZ = timezone(timedelta(hours=8))
 
 PRODUCTS_REL = "src/data/products.json"
 URLS_REL = "scripts/urls.txt"
+PRICE_HEALTH_REL = "scripts/price_health.json"
 DEFAULT_MANAGED_FILES: tuple[str, ...] = (PRODUCTS_REL, URLS_REL)
-MANAGED_DATA_SET: frozenset[str] = frozenset(DEFAULT_MANAGED_FILES)
+MANAGED_DATA_SET: frozenset[str] = frozenset((PRODUCTS_REL, URLS_REL, PRICE_HEALTH_REL))
 
 LOCK_REL = Path("scripts") / ".sync.lock"
 DEFAULT_LOCK_STALE_SECONDS = 15 * 60
@@ -261,6 +262,58 @@ def validate_text_file_no_conflicts(path: Path) -> str:
     if has_conflict_markers(text):
         raise SafeSyncError(f"{path} 包含未解決的 Git 衝突標記。")
     return text
+
+
+def validate_price_health_text(raw_text: str, *, source_label: str = PRICE_HEALTH_REL) -> dict[str, Any]:
+    """Verify price_health.json text has no conflict markers and is a valid JSON object."""
+    if has_conflict_markers(raw_text):
+        raise SafeSyncError(f"{source_label} 包含未解決的 Git 衝突標記。")
+    try:
+        data = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise SafeSyncError(f"{source_label} JSON 格式損毀（line {exc.lineno}, col {exc.colno}）：{exc.msg}") from exc
+    if not isinstance(data, dict):
+        raise SafeSyncError(f"{source_label} 根節點必須為 JSON 物件。")
+    items = data.get("items")
+    if items is not None and not isinstance(items, dict):
+        raise SafeSyncError(f"{source_label} 的 items 欄位必須為物件。")
+    return data
+
+
+def merge_price_health_docs(
+    remote_doc: dict[str, Any],
+    local_doc: dict[str, Any],
+    *,
+    prefer_local: bool = False,
+) -> dict[str, Any]:
+    """Deterministically merge two price_health.json snapshots by keeping freshest per-slug probe data."""
+    r_items = remote_doc.get("items") if isinstance(remote_doc.get("items"), dict) else {}
+    l_items = local_doc.get("items") if isinstance(local_doc.get("items"), dict) else {}
+    merged_items: dict[str, Any] = {}
+    for slug in sorted(set(r_items.keys()) | set(l_items.keys())):
+        r_entry = r_items.get(slug)
+        l_entry = l_items.get(slug)
+        if not isinstance(r_entry, dict):
+            merged_items[slug] = dict(l_entry) if isinstance(l_entry, dict) else l_entry
+        elif not isinstance(l_entry, dict):
+            merged_items[slug] = dict(r_entry)
+        else:
+            r_key = (str(r_entry.get("last_probed_at") or ""), str(r_entry.get("last_hit_at") or ""))
+            l_key = (str(l_entry.get("last_probed_at") or ""), str(l_entry.get("last_hit_at") or ""))
+            if l_key > r_key:
+                merged_items[slug] = dict(l_entry)
+            elif r_key > l_key:
+                merged_items[slug] = dict(r_entry)
+            else:
+                merged_items[slug] = dict(l_entry if prefer_local else r_entry)
+
+    r_updated = str(remote_doc.get("updated_at") or "")
+    l_updated = str(local_doc.get("updated_at") or "")
+    primary = local_doc if (l_updated > r_updated or (l_updated == r_updated and prefer_local)) else remote_doc
+    merged = dict(primary)
+    merged["updated_at"] = max(r_updated, l_updated)
+    merged["items"] = merged_items
+    return merged
 
 
 def write_text_atomic(path: Path, text: str) -> None:
@@ -702,10 +755,13 @@ def _safe_sync_locked(
     # 4. Validate managed files BEFORE any commit or merge (strictly block conflict markers / corrupt JSON).
     products_path = root / PRODUCTS_REL
     urls_path = root / URLS_REL
+    price_health_path = root / PRICE_HEALTH_REL
     if PRODUCTS_REL in managed_files and products_path.is_file():
         validate_products_file(products_path)
     if URLS_REL in managed_files and urls_path.is_file():
         validate_text_file_no_conflicts(urls_path)
+    if PRICE_HEALTH_REL in managed_files and price_health_path.is_file():
+        validate_price_health_text(price_health_path.read_text(encoding="utf-8"), source_label=str(price_health_path))
 
     # 5. Inspect tracked working-tree status to make sure we never disturb manual code edits.
     wt_proc = _run_cmd(
@@ -732,6 +788,11 @@ def _safe_sync_locked(
     )
     local_urls_snapshot: str | None = (
         validate_text_file_no_conflicts(urls_path) if (URLS_REL in managed_files and urls_path.is_file()) else None
+    )
+    local_health_snapshot: dict[str, Any] | None = (
+        validate_price_health_text(price_health_path.read_text(encoding="utf-8"), source_label=str(price_health_path))
+        if (PRICE_HEALTH_REL in managed_files and price_health_path.is_file())
+        else None
     )
 
     for attempt in range(1, max_retries + 1):
@@ -768,7 +829,7 @@ def _safe_sync_locked(
 
         # Re-check working tree managed diffs on each retry.
         wt_cur = _run_cmd(
-            [git_bin, "status", "--porcelain", "--untracked-files=no", "--", *managed_files],
+            [git_bin, "status", "--porcelain", "--untracked-files=all", "--", *managed_files],
             cwd=root,
             env=env,
             runner=runner,
@@ -849,6 +910,19 @@ def _safe_sync_locked(
                     base_urls_raw = _git_show_file(git_bin, root, env, base_rev, URLS_REL, runner) if base_rev else None
                     merged_urls = merge_urls_txt_3way(base_urls_raw, remote_urls_raw, local_urls_snapshot)
 
+            merged_health: dict[str, Any] | None = None
+            if PRICE_HEALTH_REL in managed_files and local_health_snapshot is not None:
+                remote_health_raw = _git_show_file(git_bin, root, env, remote_ref, PRICE_HEALTH_REL, runner)
+                if remote_health_raw is not None:
+                    remote_health = validate_price_health_text(
+                        remote_health_raw, source_label=f"{remote_ref}:{PRICE_HEALTH_REL}"
+                    )
+                    merged_health = merge_price_health_docs(
+                        remote_health, local_health_snapshot, prefer_local=prefer_local_prices
+                    )
+                else:
+                    merged_health = local_health_snapshot
+
             _append_log(
                 log_file,
                 f"🔀 遠端領先 {behind_count} 筆（本地領先 {ahead_count} 筆），執行無衝突 JSON 3-way 語意合併...",
@@ -866,6 +940,9 @@ def _safe_sync_locked(
             if merged_urls is not None:
                 write_text_atomic(urls_path, merged_urls)
                 local_urls_snapshot = merged_urls
+            if merged_health is not None:
+                write_text_atomic(price_health_path, json.dumps(merged_health, ensure_ascii=False, indent=2) + "\n")
+                local_health_snapshot = merged_health
 
             merged_from_remote = True
             ahead_count = 0
@@ -873,7 +950,7 @@ def _safe_sync_locked(
 
         # Re-check managed working-tree changes after potential 3-way merge.
         post_wt = _run_cmd(
-            [git_bin, "status", "--porcelain", "--untracked-files=no", "--", *managed_files],
+            [git_bin, "status", "--porcelain", "--untracked-files=all", "--", *managed_files],
             cwd=root,
             env=env,
             runner=runner,

@@ -45,6 +45,7 @@ export interface Product {
   coupang_price: number;
   god_tier_unit_price: number;
   coupang_affiliate_url: string;
+  coupang_product_id?: string;
   features: string[];
   best_for: string;
   editor_note?: string;

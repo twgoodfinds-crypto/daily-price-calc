@@ -5203,7 +5203,7 @@ body.has-wishlist-bar .site-footer {
 }
 
 /* ==========================================================================
-   2026-12 可信度升級：規格完整顯示、他網來源、單價公式、查價時間
+   2026-12 可信度升級：規格完整顯示、他網來源、單價公式
    ========================================================================== */
 .deal-spec {
   display: block;
@@ -5331,27 +5331,4 @@ body.has-wishlist-bar .site-footer {
   .deal-unit-formula {
     font-size: 11px;
   }
-}
-
-.deal-checked-note {
-  margin: auto 0 0;
-  padding-top: 2px;
-  font-size: 10.5px;
-  font-weight: 500;
-  line-height: 1.38;
-  color: #7A756D;
-  white-space: normal;
-  word-break: break-word;
-}
-
-@media (min-width: 768px) {
-  .deal-checked-note {
-    font-size: 11px;
-  }
-}
-
-.deal-cta-wrap {
-  margin-top: 2px;
-  padding-top: 2px;
-  width: 100%;
 }
