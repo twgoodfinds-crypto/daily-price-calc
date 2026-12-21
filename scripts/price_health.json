@@ -1,19 +1,19 @@
 {
-  "updated_at": "2026-12-21 19:20",
+  "updated_at": "2026-12-22 01:15",
   "delisted_threshold": 3,
   "summary": {
     "total_products": 300,
     "with_product_id": 300,
-    "matched_this_run": 129,
-    "matched_via_bulk": 64,
+    "matched_this_run": 126,
+    "matched_via_bulk": 61,
     "matched_via_search": 65,
-    "price_changed_this_run": 14,
-    "items_updated_this_run": 129,
+    "price_changed_this_run": 19,
+    "items_updated_this_run": 126,
     "search_queries_used": 56,
     "rate_limited": false,
-    "checked_within_24h": 240,
+    "checked_within_24h": 243,
     "checked_within_72h": 255,
-    "suspected_delisted_count": 38
+    "suspected_delisted_count": 37
   },
   "suspected_delisted": [
     {
@@ -24,10 +24,23 @@
       "product_id": "257644551979008",
       "coupang_price": 666,
       "last_checked_at": "2026-12-05 19:26",
-      "last_probed_at": "2026-12-21 19:20",
-      "miss_streak": 41,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 42,
       "last_query": "五月花 新柔韌",
       "coupang_affiliate_url": "https://coupa.ng/crsIdg"
+    },
+    {
+      "slug": "mayflower-thick-bar-90-60",
+      "category": "生活日用",
+      "brand": "五月花 Mayflower",
+      "name": "厚棒抽取式衛生紙 四層 (90抽×60包/箱)",
+      "product_id": "257643021025281",
+      "coupang_price": 882,
+      "last_checked_at": "2026-12-18 09:34",
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 15,
+      "last_query": "五月花 厚棒",
+      "coupang_affiliate_url": "https://coupa.ng/crsIdh"
     },
     {
       "slug": "merries-goodskin-tape-l-208",
@@ -95,19 +108,6 @@
       "coupang_affiliate_url": "https://coupa.ng/crv8J6"
     },
     {
-      "slug": "mayflower-thick-bar-90-60",
-      "category": "生活日用",
-      "brand": "五月花 Mayflower",
-      "name": "厚棒抽取式衛生紙 四層 (90抽×60包/箱)",
-      "product_id": "257643021025281",
-      "coupang_price": 882,
-      "last_checked_at": "2026-12-18 09:34",
-      "last_probed_at": "2026-12-21 19:20",
-      "miss_streak": 14,
-      "last_query": "五月花 厚棒",
-      "coupang_affiliate_url": "https://coupa.ng/crsIdh"
-    },
-    {
       "slug": "libero-comfort-s6-21",
       "category": "母嬰用品",
       "brand": "麗貝樂 Libero",
@@ -115,8 +115,8 @@
       "product_id": "633504081428555",
       "coupang_price": 512,
       "last_checked_at": "2026-11-30 15:19",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "麗貝樂 Comfort 嬰兒紙尿褲 第6階段",
       "coupang_affiliate_url": "https://coupa.ng/crv8JF"
     },
@@ -128,8 +128,8 @@
       "product_id": "714251219877897",
       "coupang_price": 759,
       "last_checked_at": "2026-11-30 15:19",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "小米 多功能養生壺 N1",
       "coupang_affiliate_url": "https://coupa.ng/crv8Kw"
     },
@@ -141,8 +141,8 @@
       "product_id": "192839564607488",
       "coupang_price": 483,
       "last_checked_at": "2026-12-03 16:16",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "Casa 卡薩 世界莊園綜合濾掛式咖啡組",
       "coupang_affiliate_url": "https://coupa.ng/crB4Dc"
     },
@@ -154,8 +154,8 @@
       "product_id": "473996818579464",
       "coupang_price": 299,
       "last_checked_at": "2026-12-03 16:16",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "EAORON 護手霜禮盒組",
       "coupang_affiliate_url": "https://coupa.ng/crB4CM"
     },
@@ -167,8 +167,8 @@
       "product_id": "466488968282122",
       "coupang_price": 449,
       "last_checked_at": "2026-12-03 16:16",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "格力高 迪士尼 固力果棒棒糖",
       "coupang_affiliate_url": "https://coupa.ng/crB4DW"
     },
@@ -349,8 +349,8 @@
       "product_id": "21001080383071",
       "coupang_price": 346,
       "last_checked_at": "2026-12-14 22:48",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 8,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 9,
       "last_query": "Kjeldsens 豪華威化捲心酥聖誕禮盒 綠色",
       "coupang_affiliate_url": "https://coupa.ng/crB4et"
     },
@@ -401,8 +401,8 @@
       "product_id": "569654816718848",
       "coupang_price": 899,
       "last_checked_at": "2026-12-16 09:41",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 6,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 7,
       "last_query": "小米 桌面暖風機",
       "coupang_affiliate_url": "https://coupa.ng/crCc0m"
     },
@@ -459,19 +459,6 @@
       "coupang_affiliate_url": "https://coupa.ng/crCc0h"
     },
     {
-      "slug": "ghirardelli-dark-chocolate-assorted-pack-3",
-      "category": "零食團購",
-      "brand": "GHIRARDELLI 鷹牌",
-      "name": "頂級黑巧克力綜合組 海鹽杏仁 + 海鹽焦糖 + 72%可可",
-      "product_id": "21009203247266",
-      "coupang_price": 437,
-      "last_checked_at": "2026-12-17 13:17",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 4,
-      "last_query": "鷹牌 頂級黑巧克力綜合組 海鹽杏仁 海鹽焦糖 72%可可",
-      "coupang_affiliate_url": "https://coupa.ng/crJqEb"
-    },
-    {
       "slug": "kumano-cyclear-vitamin-c-hand-cream-70g",
       "category": "保健與小家電",
       "brand": "KUMANO 熊野油脂",
@@ -514,18 +501,18 @@
   "items": {
     "mit-simple-tissue-150-72": {
       "product_id": "529086162042880",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:簡約組合 抽取式衛生紙 150抽",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "簡約組合 抽取式衛生紙 150抽",
       "last_status": "matched"
     },
     "peijieya-tissue-150-56": {
       "product_id": "271775598329862",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:簡約組合 抽取式衛生紙 150抽",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "倍潔雅 150抽",
       "last_status": "matched"
@@ -534,70 +521,70 @@
       "product_id": "742929274290224",
       "last_hit_at": "2026-12-21 13:30",
       "last_hit_source": "search:優活 100抽 96包",
-      "last_probed_at": "2026-12-21 19:20",
-      "miss_streak": 1,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 2,
       "last_query": "優活 100抽 96包",
       "last_status": "search_miss"
     },
     "abixinqing-tissue-90-48": {
       "product_id": "650577964826669",
-      "last_hit_at": "2026-12-21 09:57",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:阿比心情 衛生紙",
-      "last_probed_at": "2026-12-21 19:20",
-      "miss_streak": 2,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 0,
       "last_query": "阿比心情 衛生紙",
-      "last_status": "search_miss"
+      "last_status": "matched"
     },
     "ariel-jp-4d-indoor-84": {
       "product_id": "684604834824265",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:ARIEL 室內晾衣洗衣球",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "ARIEL 室內晾衣洗衣球",
       "last_status": "matched"
     },
     "ariel-4d-stain-refill-73": {
       "product_id": "559863839031296",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:ARIEL 室內晾衣洗衣球",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "ARIEL 4D 抗菌去漬",
       "last_status": "matched"
     },
     "ariel-4d-indoor-refill-73": {
       "product_id": "724389280464905",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:ARIEL 室內晾衣洗衣球",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "ARIEL 4D 室內晾衣",
       "last_status": "matched"
     },
     "cleansea-enzyme-pods-30": {
       "product_id": "704460338511916",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:清淨海 洗衣膠囊 30顆",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "清淨海 洗衣膠囊 30顆",
       "last_status": "matched"
     },
     "joyful-napkin-wipes-80-20": {
       "product_id": "473698431647752",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "comet-baby-wipes-cap-100-20": {
       "product_id": "189244999974912",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -631,18 +618,18 @@
     },
     "pampers-fresh-pants-l-168": {
       "product_id": "435649266040833",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "pampers-jp-tape-l-138": {
       "product_id": "351866848264193",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -658,27 +645,27 @@
     },
     "magic-amah-antibacterial-detergent-4000g-4": {
       "product_id": "301212377235459",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:妙管家 抗菌 濃縮洗衣精",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "妙管家 抗菌 濃縮洗衣精",
       "last_status": "matched"
     },
     "magic-clean-handwash-rose-3785ml": {
       "product_id": "168942127513600",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "magic-clean-handwash-foam-3785ml": {
       "product_id": "542834222415873",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -694,9 +681,9 @@
     },
     "soft-golden-kitchen-towel-120-48": {
       "product_id": "156217771016200",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -705,16 +692,16 @@
       "product_id": "279082860265479",
       "last_hit_at": "2026-12-01 14:47",
       "last_hit_source": "",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "金得意系列 巧撕廚房紙巾",
       "last_status": "token_mismatch"
     },
     "kleenex-viva-kitchen-towel-108-36": {
       "product_id": "212787494092807",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -723,25 +710,25 @@
       "product_id": "506232167104526",
       "last_hit_at": "2026-11-27 15:14",
       "last_hit_source": "",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "酷澎精選 去油廚房濕巾 80抽×20包",
       "last_status": "token_mismatch"
     },
     "kleenex-supreme-100-72": {
       "product_id": "483829965832195",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:舒潔 棉柔舒適抽取衛生紙",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "舒潔 棉柔舒適抽取衛生紙",
       "last_status": "matched"
     },
     "kleenex-cloud-soft-100-60": {
       "product_id": "692227302883387",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:舒潔 棉柔舒適抽取衛生紙",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "舒潔 棉柔舒適抽取衛生紙",
       "last_status": "matched"
@@ -750,8 +737,8 @@
       "product_id": "257644551979008",
       "last_hit_at": "2026-12-05 19:26",
       "last_hit_source": "",
-      "last_probed_at": "2026-12-21 19:20",
-      "miss_streak": 41,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 42,
       "last_query": "五月花 新柔韌",
       "last_status": "search_miss"
     },
@@ -759,8 +746,8 @@
       "product_id": "257643021025281",
       "last_hit_at": "2026-12-18 09:34",
       "last_hit_source": "search:舒潔 棉柔舒適抽取衛生紙",
-      "last_probed_at": "2026-12-21 19:20",
-      "miss_streak": 14,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 15,
       "last_query": "五月花 厚棒",
       "last_status": "search_miss"
     },
@@ -768,43 +755,43 @@
       "product_id": "468981055963152",
       "last_hit_at": "2026-12-21 19:20",
       "last_hit_source": "search:春風 超細柔抽取式衛生紙",
-      "last_probed_at": "2026-12-21 19:20",
-      "miss_streak": 0,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 1,
       "last_query": "春風 超細柔抽取式衛生紙",
-      "last_status": "matched"
+      "last_status": "search_miss"
     },
     "bailan-4x-pods-anti-mite-30-2": {
       "product_id": "265629730816010",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:白蘭 洗衣球",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "白蘭 洗衣球",
       "last_status": "matched"
     },
     "orange-house-pods-22-6": {
       "product_id": "454175980732416",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:橘子工坊 洗衣膠囊",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "橘子工坊 洗衣膠囊",
       "last_status": "matched"
     },
     "bailan-fragrance-pods-rose-23": {
       "product_id": "719041983184904",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:白蘭 洗衣球",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "白蘭 洗衣球",
       "last_status": "matched"
     },
     "knh-hiwater-wipes-80-12": {
       "product_id": "355211579162625",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -820,63 +807,63 @@
     },
     "goon-light-pants-l-184": {
       "product_id": "580169869803522",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "pampers-ichiban-tape-nb-s-144": {
       "product_id": "720145345265710",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "一級幫 紙尿褲",
       "last_status": "matched"
     },
     "pampers-ichiban-tape-s-m-186": {
       "product_id": "720398454734867",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:一級幫 紙尿褲",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "一級幫 紙尿褲",
       "last_status": "matched"
     },
     "bailan-detergent-mite-1600g-3": {
       "product_id": "258840020877314",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:白蘭 洗衣精 補充包",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "白蘭 洗衣精 補充包",
       "last_status": "matched"
     },
     "orange-house-detergent-no-fragrance-1500ml-2": {
       "product_id": "628472531419181",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:橘子工坊 洗衣精 補充包",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "橘子工坊 洗衣精 補充包",
       "last_status": "matched"
     },
     "andante-kitchen-towel-120-12": {
       "product_id": "263882685792259",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "scotch-brite-sponge-5-2": {
       "product_id": "460238100594688",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -892,18 +879,18 @@
     },
     "andante-3ply-kitchen-towel-80-8": {
       "product_id": "337841615765505",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "scotch-brite-sponge-pot-5-2": {
       "product_id": "460238096384001",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -919,27 +906,27 @@
     },
     "ziploc-storage-bags-m-100-2": {
       "product_id": "265701516328961",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "newtop-pe-zipper-bag-m-25-4": {
       "product_id": "260547131965445",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "newtop-heat-resistant-bag-140-6": {
       "product_id": "260546238595081",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -948,43 +935,43 @@
       "product_id": "294274289598471",
       "last_hit_at": "2026-12-20 01:03",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "楓康 吳羽耐熱食品級保鮮膜",
       "last_status": "token_mismatch"
     },
     "nanya-pvc-wrap-60m-3": {
       "product_id": "604674835054592",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "newtop-pe-wrap-20m-6": {
       "product_id": "260563632340998",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "brita-maxtra-pro-pure-4": {
       "product_id": "498632839118855",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "op-sink-strainer-170": {
       "product_id": "607797930606592",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -993,25 +980,25 @@
       "product_id": "641489948164124",
       "last_hit_at": "2026-12-19 09:32",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "小獅王辛巴 綠活系奶瓶蔬果洗潔液 瓶裝",
       "last_status": "token_mismatch"
     },
     "kobayashi-kairo-patch-30": {
       "product_id": "680413680746499",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1007",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "bos-baby-diaper-deodorant-bag-m-90": {
       "product_id": "467838003265541",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1006",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -1027,36 +1014,36 @@
     },
     "andante-ultra-soft-tissue-110-24": {
       "product_id": "337841624137735",
-      "last_hit_at": "2026-12-21 19:20",
-      "last_hit_source": "search:阿比心情 衛生紙",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:五月花 新柔韌",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "bailan-fragrance-laundry-pods-freesia-230g": {
       "product_id": "549147690041346",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:白蘭 洗衣球",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "imei-puff-milk-57g-4": {
       "product_id": "280112700309507",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1004",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "imei-puffs-strawberry-3": {
       "product_id": "260909947666433",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1004",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -1092,10 +1079,10 @@
       "product_id": "324347898036224",
       "last_hit_at": "2026-11-30 15:19",
       "last_hit_source": "",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 0,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 1,
       "last_query": "麗貝樂 Touch 嬰兒黏貼型尿布 5號",
-      "last_status": "price_guard_skipped"
+      "last_status": "search_miss"
     },
     "lays-classic-potato-chips-6": {
       "product_id": "151139534192641",
@@ -1146,34 +1133,34 @@
       "product_id": "633504081428555",
       "last_hit_at": "2026-11-30 15:19",
       "last_hit_source": "",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "麗貝樂 Comfort 嬰兒紙尿褲 第6階段",
       "last_status": "search_miss"
     },
     "ibobomi-baby-rice-cracker-2": {
       "product_id": "182293540864018",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "sanlea-baby-rice-biscuit-2": {
       "product_id": "664297508061209",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "torriden-dive-in-serum-1plus1-100ml": {
       "product_id": "624092214231076",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "Torriden 5D微分子玻尿酸保濕安瓶精華",
       "last_status": "matched"
@@ -1216,9 +1203,9 @@
     },
     "naruko-tea-tree-cleansing-mousse-150ml": {
       "product_id": "212104174862336",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -1243,27 +1230,27 @@
     },
     "sports-research-omega3-fish-oil-180": {
       "product_id": "21006854281548",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "damo-92-omega3-fish-oil-120": {
       "product_id": "212061422338058",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "chongkundang-lactofit-gold-50": {
       "product_id": "683878238797835",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1014",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -1279,18 +1266,18 @@
     },
     "centrum-lutein-20mg-60": {
       "product_id": "664326050201646",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1014",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "dolican-marigold-lutein-120": {
       "product_id": "493552677060613",
-      "last_hit_at": "2026-12-21 13:30",
-      "last_hit_source": "search:多立康 金盞花萃取物之葉黃素膠囊",
-      "last_probed_at": "2026-12-21 13:30",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:博士倫 葉黃素Omega-3迷你膠囊 50歲以上適用",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "多立康 金盞花萃取物之葉黃素膠囊",
       "last_status": "matched"
@@ -1299,16 +1286,16 @@
       "product_id": "714251219877897",
       "last_hit_at": "2026-11-30 15:19",
       "last_hit_source": "",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "小米 多功能養生壺 N1",
       "last_status": "search_miss"
     },
     "tcy-smart-health-kettle-1-5l": {
       "product_id": "458093590675463",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:小米 多功能養生壺 N1",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "大家源 智慧調理養生壺",
       "last_status": "matched"
@@ -1333,18 +1320,18 @@
     },
     "hetras-simkong-shampoo-1013ml": {
       "product_id": "21008850198369",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "drs-formula-shampoo-strengthening-580g": {
       "product_id": "257713808310276",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -1360,9 +1347,9 @@
     },
     "yankee-candle-scented-candle-set-49gx3": {
       "product_id": "244630473900045",
-      "last_hit_at": "2026-12-21 19:20",
-      "last_hit_source": "search:Yankee Candle 祈願蠟燭禮盒組",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:那木瓦 蜜桃 雪松頂級精油擴香禮盒組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -1387,18 +1374,18 @@
     },
     "mediflower-jeju-hand-cream-set-450ml": {
       "product_id": "653835747770471",
-      "last_hit_at": "2026-12-21 19:20",
-      "last_hit_source": "search:熊野油脂 cyclear 維他命C 酵素護手霜",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:EAORON 護手霜禮盒組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "MediFlower 濟州島經典護手霜禮盒6件組",
       "last_status": "matched"
     },
     "bouquet-garni-perfumed-hand-cream-50ml-4": {
       "product_id": "151135646089226",
-      "last_hit_at": "2026-12-21 19:20",
-      "last_hit_source": "search:聖誕奢華禮盒",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:EAORON 護手霜禮盒組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "璞珈妮 香水護手霜禮盒組",
       "last_status": "matched"
@@ -1414,9 +1401,9 @@
     },
     "teamson-kids-magnetic-track-car-set-159": {
       "product_id": "686758639288337",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1003",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "Teamson Kids 磁吸軌道車豪華組",
       "last_status": "matched"
@@ -1434,8 +1421,8 @@
       "product_id": "21001080383071",
       "last_hit_at": "2026-12-14 22:48",
       "last_hit_source": "search:Kjeldsens 豪華威化捲心酥聖誕禮盒 綠色",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 8,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 9,
       "last_query": "Kjeldsens 豪華威化捲心酥聖誕禮盒 綠色",
       "last_status": "search_miss"
     },
@@ -1443,16 +1430,16 @@
       "product_id": "473996818579464",
       "last_hit_at": "2026-12-03 16:16",
       "last_hit_source": "",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "EAORON 護手霜禮盒組",
       "last_status": "search_miss"
     },
     "veilment-pokemon-hand-cream-3pcs": {
       "product_id": "650921629302922",
-      "last_hit_at": "2026-12-21 01:27",
-      "last_hit_source": "search:EAORON 護手霜禮盒組",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:蓓蔓 寶可夢護手霜 3件組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "蓓蔓 寶可夢護手霜 3件組",
       "last_status": "matched"
@@ -1513,9 +1500,9 @@
     },
     "torriden-5d-hyaluronic-acid-mask-14": {
       "product_id": "597252347166720",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -1540,9 +1527,9 @@
     },
     "richell-tli-stainless-water-bottle-gift-set-500ml": {
       "product_id": "238555863400473",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:利其爾 TLI 三階段不鏽鋼水杯禮盒組",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "利其爾 TLI 三階段不鏽鋼水杯禮盒組",
       "last_status": "matched"
@@ -1560,8 +1547,8 @@
       "product_id": "192839564607488",
       "last_hit_at": "2026-12-03 16:16",
       "last_hit_source": "",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "Casa 卡薩 世界莊園綜合濾掛式咖啡組",
       "last_status": "search_miss"
     },
@@ -1605,8 +1592,8 @@
       "product_id": "749401525829675",
       "last_hit_at": "2026-12-20 01:03",
       "last_hit_source": "search:翠菓子 KUROMI 暢想世界綜合米果禮盒",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 1,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 2,
       "last_query": "翠菓子 KUROMI 暢想世界綜合米果禮盒",
       "last_status": "search_miss"
     },
@@ -1630,12 +1617,12 @@
     },
     "merci-assorted-chocolate-gift-box-red-250g": {
       "product_id": "21008244742804",
-      "last_hit_at": "2026-12-20 01:03",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:merci 綜合7種口味精選巧克力禮盒 紅款",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 1,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 0,
       "last_query": "merci 綜合7種口味精選巧克力禮盒 紅款",
-      "last_status": "search_miss"
+      "last_status": "matched"
     },
     "cacaorepublic-christmas-handmade-chocolate-4x2-8": {
       "product_id": "21009217465672",
@@ -1657,9 +1644,9 @@
     },
     "trygoodz-bites-mixed-nuts-gift-box-550g": {
       "product_id": "453762506276867",
-      "last_hit_at": "2026-12-21 01:27",
-      "last_hit_source": "search:merci 綜合7種口味精選巧克力禮盒 紅款",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:翠菓子 天天Bites綜合堅果禮盒",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "翠菓子 天天Bites綜合堅果禮盒",
       "last_status": "matched"
@@ -1720,18 +1707,18 @@
     },
     "kobayashi-mini-hand-warmers-30": {
       "product_id": "610476320735279",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1007",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "okamoto-body-warmer-adhesive-30": {
       "product_id": "493283989946377",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1009",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "okamoto 岡本 快溫暖暖包 貼型",
       "last_status": "matched"
@@ -1749,16 +1736,16 @@
       "product_id": "466488968282122",
       "last_hit_at": "2026-12-03 16:16",
       "last_hit_source": "",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 13,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 14,
       "last_query": "格力高 迪士尼 固力果棒棒糖",
       "last_status": "search_miss"
     },
     "amandier-hello-kitty-lollipop-set-10": {
       "product_id": "615790227111954",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:格力高 迪士尼 固力果棒棒糖",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "雅蒙蒂 Hello Kitty造型棒棒糖組盒",
       "last_status": "matched"
@@ -1783,18 +1770,18 @@
     },
     "les-nez-crystal-diffuser-30ml": {
       "product_id": "716816296722496",
-      "last_hit_at": "2026-12-21 13:30",
-      "last_hit_source": "search:香鼻子 水晶香氛能量寶盒 守護茶晶",
-      "last_probed_at": "2026-12-21 13:30",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:那木瓦 蜜桃 雪松頂級精油擴香禮盒組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "香鼻子 水晶香氛能量寶盒 守護茶晶",
       "last_status": "matched"
     },
     "namua-peach-cedar-diffuser-50ml-2": {
       "product_id": "472967788052489",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:那木瓦 蜜桃 雪松頂級精油擴香禮盒組",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "那木瓦 蜜桃 雪松頂級精油擴香禮盒組",
       "last_status": "matched"
@@ -1810,9 +1797,9 @@
     },
     "les-nez-diffuser-gift-set-918": {
       "product_id": "713953734688803",
-      "last_hit_at": "2026-12-21 19:20",
-      "last_hit_source": "search:薩林貝尼 擴香禮盒",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:那木瓦 蜜桃 雪松頂級精油擴香禮盒組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "香鼻子 不只是一件擴香禮盒",
       "last_status": "matched"
@@ -1828,9 +1815,9 @@
     },
     "sabon-delicate-jasmine-hand-cream-50ml": {
       "product_id": "233108938932228",
-      "last_hit_at": "2026-12-21 13:30",
-      "last_hit_source": "search:TAMBURINS 護手霜禮盒",
-      "last_probed_at": "2026-12-21 13:30",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:EAORON 護手霜禮盒組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "SABON 茉莉花語護手霜",
       "last_status": "matched"
@@ -1891,18 +1878,18 @@
     },
     "polywell-gan-65w-charger-2-pack-pw15-t05-a193": {
       "product_id": "674826267967523",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1008",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "polywell-30w-gan-fast-charger-pw15-t05-a056": {
       "product_id": "670149434425397",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1008",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -1927,9 +1914,9 @@
     },
     "xinnikesi-316-stainless-steel-sports-thermos-cup-1": {
       "product_id": "564964100046848",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:XINNIKESI 316不鏽鋼運動直飲保溫杯",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "XINNIKESI 316不鏽鋼運動直飲保溫杯",
       "last_status": "matched"
@@ -1990,9 +1977,9 @@
     },
     "uta-portable-mini-space-heater-1": {
       "product_id": "625526410362953",
-      "last_hit_at": "2026-12-21 13:30",
-      "last_hit_source": "search:Kinyo 迷你立臥兩用電暖器",
-      "last_probed_at": "2026-12-21 13:30",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:小米 桌面暖風機",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "UTA 攜帶型小型電暖器",
       "last_status": "matched"
@@ -2001,8 +1988,8 @@
       "product_id": "569654816718848",
       "last_hit_at": "2026-12-16 09:41",
       "last_hit_source": "search:小米 桌面暖風機",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 6,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 7,
       "last_query": "小米 桌面暖風機",
       "last_status": "search_miss"
     },
@@ -2017,9 +2004,9 @@
     },
     "ritter-sport-mini-chocolate-8pack": {
       "product_id": "21007720660491",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:Ritter Sport 迷你組合巧克力",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "Ritter Sport 迷你組合巧克力",
       "last_status": "matched"
@@ -2044,9 +2031,9 @@
     },
     "bachacoffee-caramelo-morning-drip-coffee-gift-box-12": {
       "product_id": "686771071221798",
-      "last_hit_at": "2026-12-21 09:57",
-      "last_hit_source": "search:皇雀 阿拉比卡濾掛式手沖咖啡禮盒",
-      "last_probed_at": "2026-12-21 09:57",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:Casa 卡薩 世界莊園綜合濾掛式咖啡組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -2062,18 +2049,18 @@
     },
     "kingcar-crystal-valley-sparkling-water-585ml-24": {
       "product_id": "270785805516808",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1004",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "sweet-touch-tea-tree-shampoo-2l": {
       "product_id": "238441665118240",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -2089,9 +2076,9 @@
     },
     "cocodor-dinotaeng-diffuser-200ml": {
       "product_id": "706279911505962",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1007",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "COCODOR DINOTAENG 歡樂系列 擴香瓶",
       "last_status": "matched"
@@ -2107,36 +2094,36 @@
     },
     "light-shadow-scented-candle-1pc": {
       "product_id": "504882263932934",
-      "last_hit_at": "2026-12-21 09:57",
-      "last_hit_source": "search:上手家居 繽彩歐風香氛蠟燭 4件組",
-      "last_probed_at": "2026-12-21 09:57",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:手工香氛蠟燭 棕瓶香氛蠟燭",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "光影特調 香氛蠟燭",
       "last_status": "matched"
     },
     "cocodor-scented-candle-130g": {
       "product_id": "283386094518281",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:COCODOR 香氛蠟燭",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "COCODOR 香氛蠟燭",
       "last_status": "matched"
     },
     "brown-bottle-handmade-scented-candle-198": {
       "product_id": "550469927616512",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:手工香氛蠟燭 棕瓶香氛蠟燭",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "手工香氛蠟燭 棕瓶香氛蠟燭",
       "last_status": "matched"
     },
     "7822-shop-magnetic-boba-cup-1": {
       "product_id": "557723359887360",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:7822 Shop 旅伴磁吸珍奶杯",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "7822 Shop 旅伴磁吸珍奶杯",
       "last_status": "matched"
@@ -2161,27 +2148,27 @@
     },
     "bacha-coffee-tolteca-chocolate-12": {
       "product_id": "686464211664946",
-      "last_hit_at": "2026-12-21 01:27",
-      "last_hit_source": "search:Bacha Coffee TOLTECA",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:Casa 卡薩 世界莊園綜合濾掛式咖啡組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "Bacha Coffee TOLTECA",
       "last_status": "matched"
     },
     "bachacoffee-singapore-morning-drip-coffee-gift-box-12": {
       "product_id": "686464207454267",
-      "last_hit_at": "2026-12-21 01:27",
-      "last_hit_source": "search:Bacha Coffee TOLTECA",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:BACHA COFFEE I LOVE",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "bachacoffee-i-love-paris-drip-coffee-gift-box-12": {
       "product_id": "686464211648540",
-      "last_hit_at": "2026-12-21 01:27",
-      "last_hit_source": "search:Bacha Coffee TOLTECA",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:BACHA COFFEE I LOVE",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "BACHA COFFEE I LOVE",
       "last_status": "matched"
@@ -2242,9 +2229,9 @@
     },
     "heallife-xiang-li-cang-shi-xiang-xun-la-zhu-li-he-16": {
       "product_id": "734837811724309",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:HEALlife 香裡藏詩香薰蠟燭禮盒",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "HEALlife 香裡藏詩香薰蠟燭禮盒",
       "last_status": "matched"
@@ -2260,9 +2247,9 @@
     },
     "aronyx-vegan-i-le-mien-hand-cream-5pcs": {
       "product_id": "21008335835049",
-      "last_hit_at": "2026-12-21 13:30",
-      "last_hit_source": "search:TAMBURINS 護手霜禮盒",
-      "last_probed_at": "2026-12-21 13:30",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:EAORON 護手霜禮盒組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "ARONYX Vegan.i Le mien護手霜 5種",
       "last_status": "matched"
@@ -2278,9 +2265,9 @@
     },
     "salimbeni-diffuser-gift-set": {
       "product_id": "715391844007966",
-      "last_hit_at": "2026-12-21 19:20",
-      "last_hit_source": "search:薩林貝尼 擴香禮盒",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:那木瓦 蜜桃 雪松頂級精油擴香禮盒組",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "薩林貝尼 擴香禮盒",
       "last_status": "matched"
@@ -2305,9 +2292,9 @@
     },
     "adata-c100-digital-power-bank-10000mah": {
       "product_id": "579797600092160",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:威剛 C100 Digital 行動電源",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "威剛 C100 Digital 行動電源",
       "last_status": "matched"
@@ -2323,9 +2310,9 @@
     },
     "dtaudio-chre-45w-fast-charger-1": {
       "product_id": "681738472538200",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:DTAudio CHRE 45W伸縮快充頭",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "DTAudio CHRE 45W伸縮快充頭",
       "last_status": "matched"
@@ -2341,9 +2328,9 @@
     },
     "sitarayuri-second-generation-magnetic-handle-thermos-cup": {
       "product_id": "471819551195140",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1005",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -2395,12 +2382,12 @@
     },
     "ghirardelli-dark-chocolate-assorted-pack-3": {
       "product_id": "21009203247266",
-      "last_hit_at": "2026-12-17 13:17",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:鷹牌 頂級黑巧克力綜合組 海鹽杏仁 海鹽焦糖 72%可可",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 4,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 0,
       "last_query": "鷹牌 頂級黑巧克力綜合組 海鹽杏仁 海鹽焦糖 72%可可",
-      "last_status": "search_miss"
+      "last_status": "matched"
     },
     "bourbon-butter-cookies-selection-box-60g": {
       "product_id": "207358986780675",
@@ -2521,36 +2508,36 @@
     },
     "couselect-316-stainless-steel-ceramic-straw-tumbler-750ml": {
       "product_id": "720494164557866",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:Couselect 316不鏽鋼陶瓷內膽吸管直飲咖啡杯",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "Couselect 316不鏽鋼陶瓷內膽吸管直飲咖啡杯",
       "last_status": "matched"
     },
     "black-hammer-double-layer-insulated-coffee-mug-1": {
       "product_id": "526580199620608",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:BLACK HAMMER 雙層隔熱咖啡隨行杯",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "BLACK HAMMER 雙層隔熱咖啡隨行杯",
       "last_status": "matched"
     },
     "polywell-dual-port-pd-charger-20w": {
       "product_id": "664635371831461",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1008",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "polywell-gan-30w-pw15-t05-a173": {
       "product_id": "491826171527171",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1008",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "POLYWELL 寶利威爾",
       "last_status": "matched"
@@ -2575,9 +2562,9 @@
     },
     "178-shop-astronaut-starry-sky-projector-1": {
       "product_id": "633176573460551",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1007",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "178 shop 太空人星空投影燈",
       "last_status": "matched"
@@ -2665,18 +2652,18 @@
     },
     "berrisom-sos-essence-lip-patch-30": {
       "product_id": "326504462352390",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:BERRISOM SOS 精華唇膜",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "BERRISOM SOS 精華唇膜",
       "last_status": "matched"
     },
     "23-5n-soy-yogurt-lip-mask-15g": {
       "product_id": "575516297904128",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:北緯研製 豆乳優格彈潤唇膜",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "北緯研製 豆乳優格彈潤唇膜",
       "last_status": "matched"
@@ -2701,18 +2688,18 @@
     },
     "ching-shih-an-ju-flannel-lamb-velvet-blanket-1": {
       "product_id": "486731342069766",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:寢室安居 純色英式保暖羊羔絨X輕柔法蘭絨雙層暖暖毯被",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "bedding-settle-flannel-lamb-wool-blanket-1": {
       "product_id": "486731342069767",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:寢室安居 純色英式保暖羊羔絨X輕柔法蘭絨雙層暖暖毯被",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "寢室安居 純色英式保暖羊羔絨X輕柔法蘭絨雙層暖暖毯被",
       "last_status": "matched"
@@ -2728,18 +2715,18 @@
     },
     "magsafe-wireless-powerbank-20000mah-408": {
       "product_id": "664456102953013",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1008",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "philips-type-c-power-bank-1pc": {
       "product_id": "463943864631301",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:威剛 C100 Digital 行動電源",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "飛利浦 Type-C 行動電源",
       "last_status": "matched"
@@ -2755,27 +2742,27 @@
     },
     "polywell-pd-braided-cable-c2c-106": {
       "product_id": "687884264652839",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1008",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "polywell-usb-to-type-c-braided-cable-pw15-w45-a346": {
       "product_id": "607068130033666",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1008",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "polywell-usb-type-c-240w-5a-1": {
       "product_id": "471555855286284",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1008",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -2865,25 +2852,25 @@
       "product_id": "694341399887876",
       "last_hit_at": "2026-12-19 09:32",
       "last_hit_source": "bestcategories:1007",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "price_guard_skipped"
     },
     "kao-megrhythm-steam-eye-mask-osmanthus-12pcs": {
       "product_id": "610715253375042",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1007",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "mimi-shopping-steam-eye-mask-lavender-10": {
       "product_id": "473698523906053",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1007",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -2926,27 +2913,27 @@
     },
     "long-yuan-tea-xin-long-yuan-shanlinxi-oolong-tea-bag-gift-box-30": {
       "product_id": "542496148848643",
-      "last_hit_at": "2026-12-20 01:03",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:龍源茶品 鑫龍源 杉林溪烏龍高山茶包禮盒",
-      "last_probed_at": "2026-12-21 01:27",
-      "miss_streak": 1,
+      "last_probed_at": "2026-12-22 01:15",
+      "miss_streak": 0,
       "last_query": "龍源茶品 鑫龍源 杉林溪烏龍高山茶包禮盒",
-      "last_status": "search_miss"
+      "last_status": "matched"
     },
     "cha-ding-tea-high-mountain-tea-gift-box-457756465102849": {
       "product_id": "457756465102849",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:茶鼎天 雀悅台灣高山茶禮盒",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "茶鼎天 雀悅台灣高山茶禮盒",
       "last_status": "matched"
     },
     "chih-shang-farmers-association-handmade-rice-egg-roll-gift-box": {
       "product_id": "564331833950209",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:池上鄉農會 手工米蛋捲禮盒",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "池上鄉農會 手工米蛋捲禮盒",
       "last_status": "matched"
@@ -2980,18 +2967,18 @@
     },
     "fino-premium-touch-hair-mask-230g-2": {
       "product_id": "358873512787968",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "nature-made-omega-3-fish-oil-150": {
       "product_id": "21000141501096",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:萊萃美 Omega-3魚油軟膠囊",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "萊萃美 Omega-3魚油軟膠囊",
       "last_status": "matched"
@@ -3016,18 +3003,18 @@
     },
     "orion-baked-chips-onion-204g-2packs": {
       "product_id": "161717854093337",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1004",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "bebesup-origin-baby-wipes-50gsm-1000": {
       "product_id": "453025030193153",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:Bebesup Origin 嬰幼兒濕紙巾 掀蓋式",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "Bebesup Origin 嬰幼兒濕紙巾 掀蓋式",
       "last_status": "matched"
@@ -3043,63 +3030,63 @@
     },
     "kose-sekkisui-cleansing-wash-120g": {
       "product_id": "271054727512082",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "bebesup-classic-blue-75gsm-70-10": {
       "product_id": "687881219489846",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:Bebesup 嬰兒濕紙巾 掀蓋式 經典藍色 75gsm",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "Bebesup 嬰兒濕紙巾 掀蓋式 經典藍色 75gsm",
       "last_status": "matched"
     },
     "bebesup-signature-portable-wipes-20-12": {
       "product_id": "189239656431616",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:Bebesup 嬰兒濕紙巾 掀蓋式 經典藍色 75gsm",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "Bebesup Signature系列",
       "last_status": "matched"
     },
     "brown-nature-mild-baby-wipes-70s-10p": {
       "product_id": "189214608048128",
-      "last_hit_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "search:BROWN Nature Mild 嬰兒濕紙巾 掀蓋式",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "BROWN Nature Mild 嬰兒濕紙巾 掀蓋式",
       "last_status": "matched"
     },
     "shower-mate-cotton-seed-body-wash-1200g": {
       "product_id": "163425095221250",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "goldbox",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "meditherapy-333-hyaluronic-acid-moisturizing-serum-50ml": {
       "product_id": "697268684226596",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1002",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
     },
     "tai-sui-sheng-yi-yi-zhi-fang-probiotics-30": {
       "product_id": "176545687650309",
-      "last_hit_at": "2026-12-21 19:20",
+      "last_hit_at": "2026-12-22 01:15",
       "last_hit_source": "bestcategories:1014",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "matched"
@@ -3108,18 +3095,18 @@
       "product_id": "21000220719107",
       "last_hit_at": "2026-12-21 01:27",
       "last_hit_source": "goldbox",
-      "last_probed_at": "2026-12-21 19:20",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
       "last_query": "",
       "last_status": "price_guard_skipped"
     },
     "bausch-lomb-lutein-omega-3-mini-90s": {
       "product_id": "21008288777133",
-      "last_hit_at": "2026-12-21 01:27",
-      "last_hit_source": "goldbox",
-      "last_probed_at": "2026-12-21 01:27",
+      "last_hit_at": "2026-12-22 01:15",
+      "last_hit_source": "search:博士倫 葉黃素Omega-3迷你膠囊 50歲以上適用",
+      "last_probed_at": "2026-12-22 01:15",
       "miss_streak": 0,
-      "last_query": "",
+      "last_query": "博士倫 葉黃素Omega-3迷你膠囊 50歲以上適用",
       "last_status": "matched"
     },
     "farcent-dehumidifier-box-hinoki-180g": {
